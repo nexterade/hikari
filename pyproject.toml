@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "hikari-lab"
-version = "2.0.0.dev0"
+version = "2.1.0"
 license = {text = "MIT"}
 description = "HIKARI/.LAB v2 — modular, safety-first Git/GitHub workflow console"
 readme = "README.md"

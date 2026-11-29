@@ -44,12 +44,11 @@ def release_interactive(
     elif yes:
         target_version = next_version(current_version, "patch") if current_version else "v0.1.0"
     else:
-        suggested = next_version(current_version, "patch") if current_version else "v0.1.0"
-        print("\n  [1] " + ("Quick release — use suggested next version" if current_version else "First release — start at v0.1.0"))
         if current_version:
-            print("  [2] Force release current version")
-            print("  [3] Custom version")
+            print(f"\n  [1] Release current version ({current_version})")
+            print("  [2] Custom version")
         else:
+            print("\n  [1] First release — start at v0.1.0")
             print("  [2] Custom first-release version")
         print("  [0] Cancel")
         choice = ask_choice()
@@ -57,13 +56,8 @@ def release_interactive(
             warning("Release cancelled. No changes were made.")
             return
         if choice == "1":
-            target_version = suggested
-        elif choice == "2" and not current_version:
-            typed = input("  First-release version (e.g. v1.0.0): ").strip()
-            target_version = parse_version(typed)
-        elif choice == "2" and current_version:
-            target_version = current_version
-        elif choice == "3" and current_version:
+            target_version = current_version or "v0.1.0"
+        elif choice == "2":
             typed = input("  Custom version (e.g. v1.2.3): ").strip()
             target_version = parse_version(typed)
         else:

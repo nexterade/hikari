@@ -191,11 +191,34 @@ def test_release_current_requires_detected_version(make_repo, capsys):
     assert "no detected version" in capsys.readouterr().out
 
 
-def test_release_quick_menu_uses_next_patch(releasable, feed, monkeypatch):
+def test_release_menu_offers_current_version_not_a_future_one(releasable, feed, monkeypatch, capsys):
     monkeypatch.setattr(create, "confirm", lambda *a: True)
-    feed(["1", "1"])  # quick release, then "use these notes"
+    feed(["1", "1"])  # release current version, then "use these notes"
     create.release_interactive(releasable)
-    assert releasable.tag_exists("v1.0.1")
+    out = capsys.readouterr().out
+    assert releasable.tag_exists("v1.0.0") and not releasable.tag_exists("v1.0.1")
+    assert "Release current version (v1.0.0)" in out and "Quick" not in out and "Force" not in out
+
+
+def test_release_menu_custom_version(releasable, feed, monkeypatch):
+    monkeypatch.setattr(create, "confirm", lambda *a: True)
+    feed(["2", "2.5.0", "1"])
+    create.release_interactive(releasable)
+    assert releasable.tag_exists("v2.5.0")
+
+
+def test_release_menu_first_release_when_no_version_detected(make_repo, feed, monkeypatch, capsys):
+    repo = make_repo({"README.md": "x\n"})
+    monkeypatch.setattr(create, "confirm", lambda *a: True)
+    feed(["1", "1"])
+    create.release_interactive(repo)
+    assert repo.tag_exists("v0.1.0") and "First release" in capsys.readouterr().out
+
+
+def test_release_menu_unknown_choice(releasable, feed, capsys):
+    feed(["3"])
+    create.release_interactive(releasable)
+    assert "Unknown choice" in capsys.readouterr().out and releasable.local_tags() == []
 
 
 def test_release_cancel_menu(releasable, feed, capsys):

@@ -6,7 +6,7 @@ selalu default **N**, riwayat aksi disimpan di luar repo target. Hanya stdlib, P
 
 ```
 [] H I K A R I /.LAB // LOCAL WORKSPACE
-v2.0.0-dev · 光 · OFFLINE-FIRST · LOCAL + OPTIONAL GIT
+v2.1.0 · 光 · OFFLINE-FIRST · LOCAL + OPTIONAL GIT
 ────────────────────────────────────────────────────────────
   Project : demo
   Path    : /home/me/demo
