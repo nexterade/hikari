@@ -1,6 +1,6 @@
 # Changelog
 
-## [2.0.0-dev] - 2026-11-28
+## [2.0.0] - 2026-11-28
 
 ### Ditambahkan
 - Penulisan ulang total hikari-lab dengan perilaku setara 0.9.1 dan struktur modular:
