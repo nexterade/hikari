@@ -16,6 +16,7 @@
 - Backup Rotator memakai `HIKARI_HOME` (sama dengan `doctor`).
 
 ### Diperbaiki
+- Pencocokan judul changelog lebih toleran (`## [2.0.0] - tgl`, `## v2.0.0`, `## 2.0.0 (tgl)`); `2.0.0-dev` dan `2.0.01` tetap tidak cocok. Saat entri tidak ketemu, HIKARI menampilkan file yang dicek dan judul `## ` yang ada di dalamnya.
 - Daftar "CHANGED PATHS" (SCAN, PUSH, SYNC) memakai ikon (✎ ubah, ＋ baru, ✖ hapus, ✦ untracked, ➜ rename, ⚠ konflik) alih-alih kode M/A/D/??; ringkasan menambah baris Untracked.
 - Menu 11 TROUBLESHOOT kini bisa dipakai di Local Mode (sebelumnya terblokir meski didokumentasikan).
 - Dua impor hilang yang hanya muncul saat jalur tertentu dijalankan diganti dengan impor eksplisit.

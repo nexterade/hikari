@@ -260,3 +260,27 @@ def test_tag_manager_with_no_tags(releasable, feed, capsys):
     feed(["0"])
     tags.release_manager(releasable)
     assert "No tags found" in capsys.readouterr().out
+
+
+@pytest.mark.parametrize("heading", ["## [2.0.0] - 2026-11-29", "## v2.0.0", "## 2.0.0 (2026-11-29)",
+                                     "## [2.0.0] (2026-11-29)", "## [v2.0.0] — 2026-11-29", "##  2.0.0"])
+def test_changelog_heading_formats_are_recognised(tmp_path, heading):
+    from hikari.core.release import build_changelog_notes
+    (tmp_path / "CHANGELOG.md").write_text(f"# Changelog\n\n{heading}\n\n### Added\n- one\n- two\n\n## [1.0.0]\n- old\n", encoding="utf-8")
+    notes = build_changelog_notes(tmp_path, "v2.0.0")
+    assert "- one" in notes and "- two" in notes and "- old" not in notes and "### Added" in notes
+
+
+@pytest.mark.parametrize("heading", ["## [2.0.0-dev]", "## 2.0.01", "## [2.0.0.1]"])
+def test_changelog_heading_does_not_match_other_versions(tmp_path, heading):
+    from hikari.core.release import build_changelog_notes
+    (tmp_path / "CHANGELOG.md").write_text(f"# C\n\n{heading}\n- x\n", encoding="utf-8")
+    assert build_changelog_notes(tmp_path, "v2.0.0") == ""
+
+
+def test_changelog_diagnosis_lists_headings(tmp_path):
+    from hikari.core.release import changelog_diagnosis
+    assert "No changelog file" in changelog_diagnosis(tmp_path, "v2.0.0")[0]
+    (tmp_path / "CHANGELOG.md").write_text("# C\n\n## [2.0.0-dev]\n- x\n\n## [1.0.0]\n", encoding="utf-8")
+    text = "\n".join(changelog_diagnosis(tmp_path, "v2.0.0"))
+    assert "CHANGELOG.md" in text and "## [2.0.0-dev]" in text and "## [2.0.0] - date" in text

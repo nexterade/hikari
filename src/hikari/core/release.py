@@ -98,7 +98,8 @@ def build_changelog_notes(root, target: str) -> str:
     root = Path(root)
     candidates = find_changelogs(root)
     version = target.lstrip("vV")
-    heading = re.compile(r"^##\s+(?:\[?v?" + re.escape(version) + r"\]?)(?:[ \t]+[-—:].*)?$", re.I | re.M)
+    # "## [2.0.0] - date", "## v2.0.0", "## 2.0.0 (date)" all match; "## 2.0.0-dev" and "## 2.0.01" do not.
+    heading = re.compile(r"^##[ \t]+\[?v?" + re.escape(version) + r"\]?(?![\w.]|-\w)[^\n]*$", re.I | re.M)
     unreleased = re.compile(r"^##\s+\[?unreleased\]?(?:[ \t]+[-—:].*)?$", re.I | re.M)
     parsed = []
     for index, changelog in enumerate(candidates):
@@ -120,3 +121,21 @@ def build_changelog_notes(root, target: str) -> str:
     if not parsed:
         return ""
     return min(parsed, key=lambda item: (item[0], item[1]))[2]
+
+
+def changelog_diagnosis(root, target: str, limit: int = 4) -> list[str]:
+    """Explain why no entry was found: files checked and the version headings they contain."""
+    root = Path(root)
+    files = find_changelogs(root)
+    if not files:
+        return ["No changelog file found (looked for CHANGELOG/HISTORY/RELEASE-NOTES *.md etc.)."]
+    lines = [f"Looking for a heading like '## [{target.lstrip('vV')}] - date' in:"]
+    for path in files[:3]:
+        try:
+            text = path.read_text(encoding="utf-8")
+        except (OSError, UnicodeError):
+            lines.append(f"  {path.relative_to(root)}: unreadable")
+            continue
+        heads = [h.strip() for h in re.findall(r"^##[ \t]+[^\n]+", text, re.M)][:limit]
+        lines.append(f"  {path.relative_to(root)}: " + (", ".join(heads) if heads else "(no '## ' headings)"))
+    return lines

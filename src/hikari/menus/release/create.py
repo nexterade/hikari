@@ -2,7 +2,7 @@
 from __future__ import annotations
 
 from ...core.errors import GitError
-from ...core.release import SEMVER, build_changelog_notes, build_release_notes, next_version
+from ...core.release import SEMVER, build_changelog_notes, build_release_notes, changelog_diagnosis, next_version
 from ...core.repo import GitRepo
 from ...tracking import success, warning
 from ...ui import ask_choice, color, confirm, spinner
@@ -96,6 +96,8 @@ def release_interactive(
             return
         notes_source = "commit-derived draft (not found in changelog)"
         warning(f"No changelog entry for {target_version}; using a visible draft from {len(commits)} commit(s).")
+        for line in changelog_diagnosis(repo.root, target_version):
+            print(color(f"    {line}", DIM))
 
     print(f"\n  {color('CURRENT', DIM)}  {current_version or '(not detected — first release)'}")
     print(f"  {color('TARGET', OCEAN_BLUE)}   {color(target_version, BOLD + GRAY_VALUE)}")
