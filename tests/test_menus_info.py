@@ -36,7 +36,7 @@ def test_status_menu_prints_status_and_history(repo, capsys):
 def test_scan_menu_lists_changed_paths(repo, capsys):
     (repo.root / "new.txt").write_text("n\n", encoding="utf-8")
     scan.run(repo)
-    assert "?? new.txt" in capsys.readouterr().out
+    assert "✦ new.txt" in capsys.readouterr().out
 
 
 def test_scan_reports_clean_tree(repo, capsys):

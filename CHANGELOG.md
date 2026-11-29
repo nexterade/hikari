@@ -16,6 +16,7 @@
 - Backup Rotator memakai `HIKARI_HOME` (sama dengan `doctor`).
 
 ### Diperbaiki
+- Daftar "CHANGED PATHS" (SCAN, PUSH, SYNC) memakai ikon (✎ ubah, ＋ baru, ✖ hapus, ✦ untracked, ➜ rename, ⚠ konflik) alih-alih kode M/A/D/??; ringkasan menambah baris Untracked.
 - Menu 11 TROUBLESHOOT kini bisa dipakai di Local Mode (sebelumnya terblokir meski didokumentasikan).
 - Dua impor hilang yang hanya muncul saat jalur tertentu dijalankan diganti dengan impor eksplisit.
 - Saran langkah berikutnya tidak lagi menyuruh push saat status upstream tak diketahui.

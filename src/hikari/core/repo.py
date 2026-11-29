@@ -7,7 +7,7 @@ from pathlib import Path
 
 from .errors import GitError
 from .fsutil import inventory_lines
-from .porcelain import count_changes, parse_porcelain
+from .porcelain import change_icon, count_changes, parse_porcelain
 from .versioning import detect_local_version
 
 
@@ -131,9 +131,9 @@ class GitRepo:
     def scan_text(self) -> str:
         raw = self.status_porcelain()
         entries = parse_porcelain(raw)
-        lines = [f"{code} {path}" + (f" -> {original}" if original else "") for code, path, original in entries]
+        lines = [f"{change_icon(code)} {path}" + (f" ← {original}" if original else "") for code, path, original in entries]
         change_counts = count_changes(entries)
-        counts = {**change_counts, "other": 0}
+        counts = change_counts
         version, source = self.local_version()
         head = self.run("log", "-1", "--format=%h %s", check=False) or "(no commits yet)"
         out = ["\nREPOSITORY FILE SCAN", "=" * 56, *inventory_lines(self.root),
@@ -141,7 +141,7 @@ class GitRepo:
                f"  Version       {version or '(not detected)'}" + (f" ({source})" if source else ""),
                f"  Last commit   {head}", f"  Changed files {len(entries)}", "", "CHANGE SUMMARY",
                f"  Modified      {counts['modified']}", f"  Added         {counts['added']}",
-               f"  Deleted       {counts['deleted']}", f"  Other         {counts['other']}", "", "CHANGED PATHS"]
+               f"  Deleted       {counts['deleted']}", f"  Untracked     {counts['untracked']}", "", "CHANGED PATHS"]
         out.extend(f"  {line}" for line in lines) if lines else out.append("  ✓ No tracked or untracked changes detected.")
         return "\n".join(out)
 

@@ -36,3 +36,22 @@ def count_changes(entries: list[tuple[str, str, str | None]]) -> dict[str, int]:
         else:
             counts["modified"] += 1
     return counts
+
+
+ICON_MODIFIED, ICON_ADDED, ICON_DELETED = "✎", "＋", "✖"
+ICON_UNTRACKED, ICON_RENAMED, ICON_CONFLICT = "✦", "➜", "⚠"
+
+
+def change_icon(code: str) -> str:
+    """One icon per change kind (same classification as :func:`count_changes`)."""
+    if code == "??":
+        return ICON_UNTRACKED
+    if "U" in code or code in {"AA", "DD"}:
+        return ICON_CONFLICT
+    if "D" in code:
+        return ICON_DELETED
+    if "R" in code or "C" in code:
+        return ICON_RENAMED
+    if "A" in code:
+        return ICON_ADDED
+    return ICON_MODIFIED
