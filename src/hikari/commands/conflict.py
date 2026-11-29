@@ -13,7 +13,7 @@ def apply_choice(path: str | Path, file: str, choice: str) -> bool:
     if choice in {"1", "2"}: args = ["git", "-C", str(root), "checkout", "--ours" if choice == "1" else "--theirs", "--", file]
     elif choice == "3":
         from .editor import open_in_editor
-        return open_in_editor(target) == 0 == 0
+        return open_in_editor(target) == 0
     elif choice == "4": args = ["git", "-C", str(root), "add", "--", file]
     elif choice == "0": return False
     else: raise ValueError("choice must be 0, 1, 2, 3, or 4")

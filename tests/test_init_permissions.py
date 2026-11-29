@@ -9,7 +9,9 @@ from unittest.mock import patch
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "src"))
-from hikari.git import GitError, LocalProject, local_troubleshoot_text, permission_help, write_access_report  # noqa: E402
+from hikari.core.errors import GitError
+from hikari.core.local import LocalProject, local_troubleshoot_text
+from hikari.core.permissions import permission_help, write_access_report  # noqa: E402
 
 IS_ROOT = hasattr(os, "geteuid") and os.geteuid() == 0
 
@@ -40,14 +42,14 @@ class InitPermissionTests(unittest.TestCase):
             returncode = 1
             stdout = ""
             stderr = f"{'/x/.git'}: Permission denied"
-        with patch("hikari.git.subprocess.run", return_value=Proc()):
+        with patch("hikari.core.local.subprocess.run", return_value=Proc()):
             with self.assertRaises(GitError) as ctx:
                 LocalProject(self.root).init_repo()
         self.assertIn("Permission denied", str(ctx.exception))
         self.assertIn("chmod -R u+rwX", str(ctx.exception))
 
     def test_missing_git_binary_is_explained(self):
-        with patch("hikari.git.subprocess.run", side_effect=FileNotFoundError()):
+        with patch("hikari.core.local.subprocess.run", side_effect=FileNotFoundError()):
             with self.assertRaises(GitError) as ctx:
                 LocalProject(self.root).init_repo()
         self.assertIn("pkg install git", str(ctx.exception))

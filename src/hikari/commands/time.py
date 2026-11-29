@@ -1,11 +1,13 @@
 """Local per-project time tracking."""
 from __future__ import annotations
-import hashlib, json, os
+import hashlib, json
 from datetime import datetime, timedelta
 from pathlib import Path
 
+from ..core.home import hikari_home
+
 def data_path(project: str | Path, home=None) -> Path:
-    root = Path(project).expanduser().resolve(); base = Path(home) if home else Path(os.environ.get("HIKARI_HOME", Path.home() / ".hikari"))
+    root = Path(project).expanduser().resolve(); base = Path(home) if home else hikari_home()
     return base / "time" / (hashlib.sha256(str(root).encode()).hexdigest()[:12] + ".json")
 def _load(path):
     try: data = json.loads(path.read_text(encoding="utf-8"))

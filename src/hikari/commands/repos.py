@@ -1,10 +1,12 @@
 """Registry for multiple local project directories."""
 from __future__ import annotations
-import json, os
+import json
 from datetime import datetime
 from pathlib import Path
 
-def registry_path(home=None): return (Path(home) if home else Path(os.environ.get("HIKARI_HOME", Path.home() / ".hikari"))) / "repos.json"
+from ..core.home import hikari_home
+
+def registry_path(home=None): return (Path(home) if home else hikari_home()) / "repos.json"
 def load(home=None):
     try: d = json.loads(registry_path(home).read_text(encoding="utf-8"))
     except (OSError, ValueError): d = {"repos": []}

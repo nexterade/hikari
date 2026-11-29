@@ -1,11 +1,13 @@
 """Private per-project Markdown notes."""
 from __future__ import annotations
-import hashlib, os
+import hashlib
 from datetime import datetime
 from pathlib import Path
 
+from ..core.home import hikari_home
+
 def notes_path(project: str | Path, home: str | Path | None = None) -> Path:
-    root = Path(project).expanduser().resolve(); base = Path(home) if home else Path(os.environ.get("HIKARI_HOME", Path.home() / ".hikari"))
+    root = Path(project).expanduser().resolve(); base = Path(home) if home else hikari_home()
     key = hashlib.sha256(str(root).encode()).hexdigest()[:12]
     return base / "notes" / f"{root.name}-{key}.md"
 def add(project: str | Path, text: str, home=None) -> Path:

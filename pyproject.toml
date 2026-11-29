@@ -4,8 +4,10 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "hikari-lab"
-version = "0.9.0"
-description = "HIKARI/.LAB — cyberpunk Git/GitHub workflow automation console"
+version = "2.0.0.dev0"
+license = {text = "MIT"}
+description = "HIKARI/.LAB v2 — modular, safety-first Git/GitHub workflow console"
+readme = "README.md"
 requires-python = ">=3.10"
 
 [project.scripts]

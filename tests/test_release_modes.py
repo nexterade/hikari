@@ -5,7 +5,8 @@ import unittest
 from pathlib import Path
 
 from hikari.cli import parser
-from hikari.git import GitError, GitRepo
+from hikari.core.errors import GitError
+from hikari.core.repo import GitRepo
 
 
 class ReleaseModeTests(unittest.TestCase):
@@ -56,7 +57,7 @@ class ReleaseModeTests(unittest.TestCase):
                 repo.tag("v1.2.3")
 
     def test_first_release_without_project_version_defaults_to_v0_1_0(self):
-        from hikari.cli import release_interactive
+        from hikari.menus.release.create import release_interactive
         with tempfile.TemporaryDirectory() as directory:
             path = Path(directory)
             self._git(path, "init", "-q")
@@ -67,13 +68,13 @@ class ReleaseModeTests(unittest.TestCase):
             self._git(path, "commit", "-m", "initial project", "-q")
             repo = GitRepo(path)
             self.assertEqual(repo.local_version(), (None, None))
-            with patch("hikari.cli.success"), patch("hikari.cli.warning"):
+            with patch("hikari.menus.release.create.success"), patch("hikari.menus.release.create.warning"):
                 release_interactive(repo, yes=True)
             self.assertTrue(repo.tag_exists("v0.1.0"))
             self.assertEqual(repo.local_version(), (None, None))
 
     def test_first_release_supports_explicit_custom_version_without_metadata(self):
-        from hikari.cli import release_interactive
+        from hikari.menus.release.create import release_interactive
         with tempfile.TemporaryDirectory() as directory:
             path = Path(directory)
             self._git(path, "init", "-q")
@@ -83,10 +84,10 @@ class ReleaseModeTests(unittest.TestCase):
             self._git(path, "add", "README.md")
             self._git(path, "commit", "-m", "initial project", "-q")
             repo = GitRepo(path)
-            with patch("hikari.cli._release_notes_preview", return_value="Initial release"), \
-                 patch("hikari.cli.confirm", return_value=True), \
+            with patch("hikari.menus.release.create.release_notes_preview", return_value="Initial release"), \
+                 patch("hikari.menus.release.create.confirm", return_value=True), \
                  patch("builtins.input", return_value="v1.0.0"), \
-                 patch("hikari.cli.success"), patch("hikari.cli.warning"):
+                 patch("hikari.menus.release.create.success"), patch("hikari.menus.release.create.warning"):
                 release_interactive(repo, custom=True)
             self.assertTrue(repo.tag_exists("v1.0.0"))
 
@@ -101,7 +102,7 @@ class ReleaseModeTests(unittest.TestCase):
             (path / "README.md").write_text("# Versionless project\n", encoding="utf-8")
             self._git(path, "add", "README.md")
             self._git(path, "commit", "-m", "initial project", "-q")
-            with patch.object(cli, "release_interactive") as flow:
+            with patch("hikari.cli.handlers.release_interactive") as flow:
                 cli.main([str(path), "release", "patch"])
             self.assertIsNone(flow.call_args.kwargs["version"])
 
@@ -128,7 +129,7 @@ class ReleaseManagerMethodTests(unittest.TestCase):
 
 def test_release_tag_inventory_merges_local_remote_and_release_tags():
     from unittest.mock import patch
-    from hikari.cli import _release_tag_inventory
+    from hikari.menus.release.tags import release_tag_inventory as _release_tag_inventory
 
     with tempfile.TemporaryDirectory() as directory:
         path = Path(directory)
@@ -158,27 +159,27 @@ def test_release_tag_inventory_merges_local_remote_and_release_tags():
 class ReleaseManagerSafetyRegressionTests(unittest.TestCase):
     def test_refresh_reloads_inventory_without_recursive_reentry(self):
         from unittest.mock import call
-        from hikari.cli import release_manager
+        from hikari.menus.release.tags import release_manager
 
         with tempfile.TemporaryDirectory() as directory:
             path = Path(directory)
             subprocess.run(["git", "init", "-q"], cwd=path, check=True)
             repo = GitRepo(path)
             inventory = ([{"tag": "v1.0.0", "local": True, "remote": False, "release": None}], [])
-            with patch("hikari.cli._release_tag_inventory", side_effect=[inventory, ([], [])]) as load:
+            with patch("hikari.menus.release.tags.release_tag_inventory", side_effect=[inventory, ([], [])]) as load:
                 with patch("builtins.input", side_effect=["r", "0"]):
                     release_manager(repo)
             self.assertEqual(load.call_count, 2)
 
     def test_cancel_remote_tag_deletion_never_calls_delete(self):
-        from hikari.cli import _release_tag_details
+        from hikari.menus.release.tags import release_tag_details as _release_tag_details
 
         with tempfile.TemporaryDirectory() as directory:
             path = Path(directory)
             subprocess.run(["git", "init", "-q"], cwd=path, check=True)
             repo = GitRepo(path)
             item = {"tag": "v1.2.3", "local": False, "remote": True, "release": None}
-            with patch("builtins.input", return_value="5"), patch("hikari.cli.confirm", return_value=False):
+            with patch("builtins.input", return_value="5"), patch("hikari.menus.release.tags.confirm", return_value=False):
                 with patch.object(repo, "delete_remote_tag") as delete_remote:
                     _release_tag_details(repo, item)
             delete_remote.assert_not_called()

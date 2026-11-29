@@ -1,0 +1,67 @@
+"""[5] SYNC HELPER (two-folder diff/sync) and [6] SYNC REMOTE (rclone)."""
+from __future__ import annotations
+
+import shutil
+import subprocess
+from pathlib import Path
+
+from ...tracking import error, success, warning
+from ...ui import spinner
+from ._util import file_digest, header, validate_dirs, walk_files
+
+
+def sync_helper(root: Path) -> None:
+    header("Sync Helper", "Hash-based diff + safe two-folder sync")
+    other = Path(input("  Other folder: ").strip()).expanduser().resolve()
+    try:
+        source, dest = validate_dirs(root, other)
+    except ValueError as exc:
+        error(str(exc)); return
+    diff = {"new": [], "changed": [], "same": []}
+    for p in walk_files(source):
+        rel = p.relative_to(source); q = dest / rel
+        if not q.exists(): diff["new"].append(rel)
+        elif q.is_file() and file_digest(p) == file_digest(q): diff["same"].append(rel)
+        else: diff["changed"].append(rel)
+    print(f"\n  SOURCE   {source}")
+    print(f"  DEST     {dest}")
+    print(f"  NEW      {len(diff['new'])}")
+    print(f"  CHANGED  {len(diff['changed'])}")
+    print(f"  SAME     {len(diff['same'])}")
+    if not (diff["new"] or diff["changed"]):
+        success("Folders are synchronized."); return
+    if input("\n  Copy source → destination? [y/N]: ").strip().lower() not in {"y", "yes"}:
+        warning("Sync cancelled."); return
+    count = 0
+    for p in walk_files(source):
+        q = dest / p.relative_to(source)
+        if q.exists() and p.relative_to(source) not in diff["changed"] and q.is_file():
+            continue
+        q.parent.mkdir(parents=True, exist_ok=True); shutil.copy2(p, q); count += 1
+    success(f"Synced {count} file(s).")
+
+
+def sync_remote(root: Path) -> None:
+    header("Sync Remote", "Sync local project with an rclone remote")
+    if not shutil.which("rclone"):
+        error("rclone tidak ditemukan di PATH.")
+        return
+    remote = input("  rclone destination (example: gdrive:Projects/HIKARI): ").strip()
+    if not remote or remote.startswith("-"):
+        warning("Remote tidak valid."); return
+    direction = input("  Direction [upload/download] (default upload): ").strip().lower() or "upload"
+    if direction not in {"upload", "download"}:
+        warning("Direction harus upload atau download."); return
+    if direction == "upload":
+        cmd = ["rclone", "copy", str(root), remote]
+    else:
+        cmd = ["rclone", "copy", remote, str(root)]
+    if input(f"\n  Run: {' '.join(cmd)} [y/N]: ").strip().lower() not in {"y", "yes"}:
+        warning("Remote sync cancelled."); return
+    with spinner("Running rclone sync"):
+        proc = subprocess.run(cmd, text=True, capture_output=True)
+    if proc.returncode:
+        error(proc.stderr.strip() or "rclone failed")
+        return
+    success("Remote sync completed.")
+    if proc.stdout.strip(): print(proc.stdout.strip())

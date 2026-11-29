@@ -5,10 +5,10 @@ import unittest
 from pathlib import Path
 from unittest.mock import patch
 
-import hikari.cli as cli
-from hikari.cli import _release_notes_preview
-from hikari.git import GitRepo
-from hikari.release import load_release_draft, release_draft_path, save_release_draft
+from hikari.menus.release.create import release_interactive
+from hikari.menus.release.notes_preview import release_notes_preview
+from hikari.core.repo import GitRepo
+from hikari.core.release import load_release_draft, release_draft_path, save_release_draft
 
 
 class ReleaseDraftStorageTests(unittest.TestCase):
@@ -55,7 +55,7 @@ class ReleaseDraftStorageTests(unittest.TestCase):
             home = base / "hikari-home"
             answers = iter(["2", "## Edited", "", "- Saved item", ".", "4", "1"])
             with patch.dict(os.environ, {"HIKARI_HOME": str(home)}), patch("builtins.input", side_effect=lambda *_: next(answers)):
-                chosen = _release_notes_preview(repo, "v2.0.0", "## Generated\n\n- Original")
+                chosen = release_notes_preview(repo, "v2.0.0", "## Generated\n\n- Original")
 
             self.assertEqual(chosen, "## Edited\n\n- Saved item")
             self.assertEqual(load_release_draft(project, "v2.0.0", home), chosen + "\n")
@@ -72,7 +72,7 @@ class ReleaseDraftStorageTests(unittest.TestCase):
             save_release_draft(project, "v2.1.0", "## Saved\n\n- Keep this", home)
             answers = iter(["3", "1"])
             with patch.dict(os.environ, {"HIKARI_HOME": str(home)}), patch("builtins.input", side_effect=lambda *_: next(answers)):
-                chosen = _release_notes_preview(repo, "v2.1.0", "## Generated\n\n- New")
+                chosen = release_notes_preview(repo, "v2.1.0", "## Generated\n\n- New")
             self.assertEqual(chosen, "## Saved\n\n- Keep this\n")
 
 
@@ -88,8 +88,8 @@ class ReleaseDraftStorageTests(unittest.TestCase):
             subprocess.run(["git", "add", "-A"], cwd=project, check=True)
             subprocess.run(["git", "commit", "-m", "feat: prepare release"], cwd=project, check=True, capture_output=True)
             repo = GitRepo(project)
-            with patch.object(cli, "_release_notes_preview", side_effect=AssertionError("unexpected interactive prompt")), patch.object(cli, "spinner", return_value=__import__("contextlib").nullcontext()), patch.object(cli, "success"), patch.object(cli, "warning"):
-                cli.release_interactive(repo, yes=True)
+            with patch("hikari.menus.release.create.release_notes_preview", side_effect=AssertionError("unexpected interactive prompt")), patch("hikari.menus.release.create.spinner", return_value=__import__("contextlib").nullcontext()), patch("hikari.menus.release.create.success"), patch("hikari.menus.release.create.warning"):
+                release_interactive(repo, yes=True)
             self.assertTrue(repo.tag_exists("v1.0.1"))
 
     def test_cancel_returns_none_without_creating_draft(self):
@@ -101,6 +101,6 @@ class ReleaseDraftStorageTests(unittest.TestCase):
             repo = GitRepo(project)
             home = base / "hikari-home"
             with patch.dict(os.environ, {"HIKARI_HOME": str(home)}), patch("builtins.input", return_value="0"):
-                chosen = _release_notes_preview(repo, "v2.2.0", "Generated notes")
+                chosen = release_notes_preview(repo, "v2.2.0", "Generated notes")
             self.assertIsNone(chosen)
             self.assertIsNone(load_release_draft(project, "v2.2.0", home))

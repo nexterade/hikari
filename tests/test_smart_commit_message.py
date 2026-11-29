@@ -8,8 +8,9 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "src"))
-from hikari.commit_message import CommitSuggestion, classify, detect_style, suggest_commit_message  # noqa: E402
-from hikari.git import GitRepo, auto_commit_message  # noqa: E402
+from hikari.core.commit_message import CommitSuggestion, classify, detect_style, suggest_commit_message  # noqa: E402
+from hikari.core.repo import GitRepo
+from hikari.core.commit_message import auto_commit_message  # noqa: E402
 
 ENV = {**os.environ, "GIT_AUTHOR_NAME": "t", "GIT_AUTHOR_EMAIL": "t@e.x",
        "GIT_COMMITTER_NAME": "t", "GIT_COMMITTER_EMAIL": "t@e.x"}

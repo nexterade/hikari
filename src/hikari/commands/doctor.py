@@ -2,7 +2,9 @@
 from __future__ import annotations
 import os, shutil, subprocess, sys
 from pathlib import Path
-from .. import palette
+from ..core.home import hikari_home
+from ..ui import color
+from ..ui.theme import GRAY_VALUE, LABEL
 
 def _run(args: list[str]) -> tuple[bool, str]:
     try:
@@ -25,7 +27,7 @@ def check_environment(target: Path | str = ".") -> list[tuple[bool, str, str]]:
     else: checks.append((False, "unavailable", "Install gh CLI first"))
     writable = target.is_dir() and os.access(target, os.W_OK)
     checks.append((writable, str(target), "target must exist and be writable" if not writable else ""))
-    home = Path(os.environ.get("HIKARI_HOME", Path.home() / ".hikari")); backups = home / "backups"
+    home = hikari_home(); backups = home / "backups"
     try: backups.mkdir(parents=True, exist_ok=True); backup_ok, backup_note = True, ""
     except OSError: backup_ok, backup_note = False, "cannot create backup folder"
     checks.append((backup_ok, str(backups), backup_note))
@@ -41,7 +43,7 @@ def run(target: Path | str = ".") -> int:
     print("─" * 64 + "\n  # HIKARI DOCTOR\n" + "─" * 64)
     for label, (ok, value, note) in zip(labels, checks):
         mark = "✓" if ok else "✗"; suffix = f"  ({note})" if note else ""
-        print(f"  {palette.VARIABLE}{label:<18}{palette.RESET}:  {palette.GRAY_VALUE}{value}{palette.RESET} {mark}{suffix}")
+        print(f"  {color(f'{label:<18}', LABEL)}:  {color(str(value), GRAY_VALUE)} {mark}{suffix}")
     print("─" * 64)
     failures = sum(not c[0] for c in checks)
     print("  NEXT: Semua prasyarat siap." if not failures else f"  NEXT: Perbaiki {failures} pemeriksaan di atas.")

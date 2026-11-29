@@ -25,7 +25,7 @@ def init_repo(tmp_path):
 
 
 def test_b1_profile_works_when_tomllib_missing(tmp_path):
-    script = "import sys; sys.modules['tomllib'] = None; from hikari.profile import generate_repository_profile; print(generate_repository_profile(sys.argv[1])['name'])"
+    script = "import sys; sys.modules['tomllib'] = None; from hikari.core.profile import generate_repository_profile; print(generate_repository_profile(sys.argv[1])['name'])"
     (tmp_path / "pyproject.toml").write_text('[project]\nname = "demo"\nversion = "1.2.3"\n', encoding="utf-8")
     env = {**os.environ, "PYTHONPATH": str(ROOT / "src")}
     result = subprocess.run([sys.executable, "-c", script, str(tmp_path)], env=env, text=True, capture_output=True)
@@ -34,7 +34,8 @@ def test_b1_profile_works_when_tomllib_missing(tmp_path):
 
 
 def test_b2_preserves_first_status_path_and_auto_commit_prefix(tmp_path):
-    from hikari.git import GitRepo, auto_commit_message
+    from hikari.core.repo import GitRepo
+    from hikari.core.commit_message import auto_commit_message
     init_repo(tmp_path)
     (tmp_path / "latest.json").write_text("changed\n", encoding="utf-8")
     repo = GitRepo(tmp_path)
@@ -43,12 +44,12 @@ def test_b2_preserves_first_status_path_and_auto_commit_prefix(tmp_path):
 
 
 def test_b2b_counts_unmerged_as_modified():
-    from hikari.git import count_changes, parse_porcelain
+    from hikari.core.porcelain import count_changes, parse_porcelain
     assert count_changes(parse_porcelain("UU conflict.txt\0"))["modified"] == 1
 
 
 def test_b3_filename_substrings_do_not_trigger_test_or_fix(tmp_path):
-    from hikari.git import auto_commit_message
+    from hikari.core.commit_message import auto_commit_message
     (tmp_path / "latest.json").write_text("x", encoding="utf-8")
     class Repo:
         root = tmp_path
@@ -70,7 +71,7 @@ def test_b4_release_notes_have_version_heading_and_round_trip(tmp_path):
     existing = changelog.read_text()
     updated = existing.replace("\n## v0.8.1", "\n" + notes + "\n\n## v0.8.1")
     changelog.write_text(updated, encoding="utf-8")
-    from hikari.release import build_changelog_notes
+    from hikari.core.release import build_changelog_notes
     assert "repair thing" in build_changelog_notes(tmp_path, "v0.8.2")
 
 
@@ -131,7 +132,7 @@ def test_b8_github_commands_validate_number_and_use_pr_base(tmp_path, monkeypatc
 
 
 def test_b9_changelog_names_are_exact_and_scan_prunes(tmp_path):
-    from hikari.git import find_changelogs
+    from hikari.core.changelog import find_changelogs
     (tmp_path / "exchanges.md").write_text("x", encoding="utf-8")
     (tmp_path / "newsletter.md").write_text("x", encoding="utf-8")
     (tmp_path / "CHANGELOG.md").write_text("x", encoding="utf-8")
@@ -142,7 +143,7 @@ def test_b9_changelog_names_are_exact_and_scan_prunes(tmp_path):
 
 
 def test_b10_cli_has_no_literal_backslash_n_in_fixed_output_lines():
-    text = (ROOT / "src/hikari/cli.py").read_text(encoding="utf-8")
+    text = "\n".join(f.read_text(encoding="utf-8") for f in (ROOT / "src/hikari").rglob("*.py"))
     assert 'marker + "\\\\nNo action history yet."' not in text
     assert 'print("\\\\n" + history)' not in text
     assert 'print("\\\\n  [1] Refresh details")' not in text

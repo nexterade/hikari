@@ -10,8 +10,11 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "src"))
 from hikari import __version__
 from hikari._version import get_version
-from hikari.git import GitRepo, detect_local_version, find_changelogs, project_inventory
-from hikari.constants import SKIP_DIRS
+from hikari.core.repo import GitRepo
+from hikari.core.versioning import detect_local_version
+from hikari.core.changelog import find_changelogs
+from hikari.core.fsutil import project_inventory
+from hikari.core.constants import SKIP_DIRS
 
 
 class RemediationTests(unittest.TestCase):

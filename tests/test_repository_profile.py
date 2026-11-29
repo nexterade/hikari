@@ -3,9 +3,9 @@ import unittest
 from unittest.mock import patch
 from pathlib import Path
 
-from hikari.profile import generate_repository_profile
-from hikari.cli import github_repo_menu
-from hikari.git import GitRepo
+from hikari.core.profile import generate_repository_profile
+from hikari.menus.repository.github import github_repo_menu
+from hikari.core.repo import GitRepo
 
 
 class RepositoryProfileTests(unittest.TestCase):
@@ -44,8 +44,8 @@ class RepositoryProfileTests(unittest.TestCase):
             subprocess.run(["git", "init", str(root)], check=True, capture_output=True)
             repo = GitRepo(root)
             answers = iter(["1", "sample-tool", "2", "", ""])
-            with patch("hikari.cli.input", side_effect=lambda *a, **k: next(answers)), \
-                 patch("hikari.cli.confirm", side_effect=[True, True, True]), \
+            with patch("builtins.input", side_effect=lambda *a, **k: next(answers)), \
+                 patch("hikari.menus.repository.github.confirm", side_effect=[True, True, True]), \
                  patch.object(repo, "run_gh", side_effect=["https://github.com/example/sample-tool", "", "", "", ""]) as run_gh:
                 github_repo_menu(repo)
             create_call = run_gh.call_args_list[0].args

@@ -1,7 +1,7 @@
 from pathlib import Path
 import json
 
-from hikari.git import GitRepo
+from hikari.core.repo import GitRepo
 
 
 def _repo(path: Path) -> GitRepo:

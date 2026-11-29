@@ -1,4 +1,4 @@
-"""HIKARI/.LAB: a cyberpunk-styled, safety-first Git/GitHub workflow console."""
+"""HIKARI/.LAB v2: a safety-first, offline-first Git/GitHub workflow console."""
 
 from ._version import get_version
 
