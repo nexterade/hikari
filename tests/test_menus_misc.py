@@ -3,7 +3,7 @@ import hashlib
 import pytest
 
 from hikari.menus import misc
-from hikari.menus.misc import _util, backup, colornote, grep, hasher, tree
+from hikari.menus.misc import _util, backup, grep, hasher, ssh, tree
 
 
 @pytest.fixture
@@ -73,10 +73,35 @@ def test_backup_creates_zip_in_chosen_dir(project, feed, tmp_path_factory, capsy
     assert any(n.endswith("app.py") for n in names) and not any("node_modules" in n for n in names)
 
 
-def test_colornote_missing_database(project, feed, capsys):
-    feed([str(project / "missing.db")])
-    colornote.color_note_exporter(project)
-    assert "Database tidak ditemukan" in capsys.readouterr().out
+def test_colornote_is_gone():
+    import importlib.util
+    assert importlib.util.find_spec("hikari.menus.misc.colornote") is None
+    assert all("COLORNOTE" not in v[1] for v in misc.TOOLS.values())
+
+
+def test_ssh_tool_is_registered_and_script_is_bundled():
+    assert misc.TOOLS["7"][1] == "HIKARI ./SSH"
+    assert ssh.SCRIPT.is_file() and ssh.SCRIPT.read_text().startswith("#!")
+
+
+def test_ssh_manager_runs_bundled_script_with_bash(project, feed, monkeypatch):
+    calls = []
+    monkeypatch.setattr(ssh.shutil, "which", lambda name: f"/bin/{name}")
+    monkeypatch.setattr(ssh.subprocess, "run", lambda cmd, **kw: calls.append(cmd) or type("R", (), {"returncode": 0})())
+    feed(["y"])
+    ssh.ssh_manager(project)
+    assert calls == [["/bin/bash", str(ssh.SCRIPT)]]
+
+
+def test_ssh_manager_cancel_and_missing_bash(project, feed, monkeypatch, capsys):
+    monkeypatch.setattr(ssh.subprocess, "run", lambda *a, **k: (_ for _ in ()).throw(AssertionError("must not run")))
+    monkeypatch.setattr(ssh.shutil, "which", lambda name: None)
+    ssh.ssh_manager(project)
+    assert "bash tidak ditemukan" in capsys.readouterr().out
+    monkeypatch.setattr(ssh.shutil, "which", lambda name: f"/bin/{name}")
+    feed(["n"])
+    ssh.ssh_manager(project)
+    assert "Dibatalkan" in capsys.readouterr().out
 
 
 def test_misc_menu_dispatch_and_errors(project, feed, capsys):
@@ -85,10 +110,11 @@ def test_misc_menu_dispatch_and_errors(project, feed, capsys):
     assert "Unknown utility" in capsys.readouterr().out
 
 
-def test_misc_menu_reports_tool_errors_without_crashing(project, feed, capsys):
-    feed(["7", str(project / "none.db"), "", "q"])
+def test_misc_menu_reports_tool_errors_without_crashing(project, feed, capsys, monkeypatch):
+    monkeypatch.setattr(misc, "TOOLS", {"1": ("x", "BOOM", "d", lambda root: (_ for _ in ()).throw(OSError("boom")))})
+    feed(["1", "", "q"])
     misc.miscellaneous(project)
-    assert "✗" in capsys.readouterr().out
+    assert "boom" in capsys.readouterr().out
 
 
 def test_misc_lists_seven_tools():

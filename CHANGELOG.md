@@ -1,5 +1,16 @@
 # Changelog
 
+## [2.2.0] - 2026-12-11
+
+### Ditambahkan
+- RELEASE → Create: langkah **Attachments** setelah release notes. Lampirkan file lain (mis. `.ipk`, `.zip`) sebagai aset GitHub Release: tambah (path relatif ke proyek, mendukung pola seperti `hasil/ipk/*.ipk`), hapus, atau kosongkan daftar. Opsi CLI `hikari release --attach FILE` (bisa diulang) untuk mode `--yes`.
+  - Validasi sebelum tag dibuat: file harus ada, tidak kosong, ≤ 2 GB, nama unik, tanpa `#`. File mirip kunci/kredensial (`.env`, `*.pem`, `id_*`) butuh konfirmasi tambahan.
+  - Jika pembuatan GitHub Release gagal setelah tag terkirim, HIKARI menampilkan perintah pemulihan (`gh release create/upload`) alih-alih crash.
+- MISC [7] **HIKARI ./SSH**: pengelola koneksi SSH (OpenWrt/router/VPS) v2.1.0 dibundel di `resources/hikari-ssh.sh` dan dijalankan dari menu MISC. Dokumentasi: `docs/HIKARI-SSH.md`.
+
+### Dihapus
+- MISC ColorNote Exporter (sudah tidak relevan). Slot menu 7 kini dipakai HIKARI ./SSH.
+
 ## [2.1.0] - 2026-11-29
 
 ### Diubah

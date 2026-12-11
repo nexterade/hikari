@@ -46,6 +46,8 @@ def build_parser() -> argparse.ArgumentParser:
     rel.add_argument("--write", action="store_true", help="Append generated notes to docs/CHANGELOG.md")
     rel.add_argument("--current", action="store_true", help="Release the version already declared by the project")
     rel.add_argument("--custom", action="store_true", help="Prompt for a custom target version")
+    rel.add_argument("--attach", action="append", default=[], metavar="FILE",
+                     help="Upload an extra file (or glob) as a GitHub Release asset; repeatable")
     rel.add_argument("--yes", action="store_true", help="Skip confirmation")
 
     doctor = sub.add_parser("doctor", help="check local environment prerequisites")

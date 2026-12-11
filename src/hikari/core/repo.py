@@ -212,8 +212,10 @@ class GitRepo:
     def push_tag(self, version: str) -> None:
         self.run("push", "origin", version)
 
-    def github_release(self, version: str, notes: str) -> None:
-        self.run_gh("release", "create", version, "--title", version, "--notes", notes)
+    def github_release(self, version: str, notes: str, assets=()) -> None:
+        """Create a GitHub Release; ``assets`` are absolute file paths uploaded with it."""
+        self.run_gh("release", "create", version, "--title", version, "--notes", notes,
+                    *(str(Path(a).resolve()) for a in assets))
 
     def github_releases(self) -> list[dict[str, object]]:
         """List GitHub Releases with stable fields; fail closed on API/CLI errors."""

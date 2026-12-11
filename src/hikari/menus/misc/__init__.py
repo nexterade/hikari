@@ -1,7 +1,6 @@
-"""[12] MISC: local utilities (tree, grep, hashing, backups, folder sync, exports)."""
+"""[12] MISC: local utilities (tree, grep, hashing, backups, folder sync, rclone, SSH manager)."""
 from __future__ import annotations
 
-import sqlite3
 from pathlib import Path
 
 from ...tracking import error, warning
@@ -10,9 +9,9 @@ from ...ui.theme import BOLD, DIM, GRAY_VALUE, OCEAN_BLUE, PROMPT
 from ..base import Operation
 from ._util import header, pause
 from .backup import backup_rotator
-from .colornote import color_note_exporter
 from .grep import ghost_grep
 from .hasher import file_hasher
+from .ssh import ssh_manager
 from .sync import sync_helper, sync_remote
 from .tree import tree_printer
 
@@ -24,7 +23,7 @@ TOOLS = {
     "4": ("💾", "BACKUP ROTATOR", "ZIP backup + retention rotation", backup_rotator),
     "5": ("🔄", "SYNC HELPER", "hash-based two-folder diff/sync", sync_helper),
     "6": ("🌐", "SYNC REMOTE", "rclone remote copy", sync_remote),
-    "7": ("📝", "COLORNOTE EXPORTER", "SQLite notes → Markdown + HTML", color_note_exporter),
+    "7": ("🔑", "HIKARI ./SSH", "SSH manager for OpenWrt/VPS (Termux)", ssh_manager),
 }
 
 
@@ -46,7 +45,7 @@ def miscellaneous(root: Path) -> None:
             continue
         try:
             item[3](root)
-        except (OSError, ValueError, sqlite3.DatabaseError) as exc:
+        except (OSError, ValueError) as exc:
             error(str(exc))
         pause()
 

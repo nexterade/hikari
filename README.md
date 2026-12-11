@@ -6,7 +6,7 @@ selalu default **N**, riwayat aksi disimpan di luar repo target. Hanya stdlib, P
 
 ```
 [] H I K A R I /.LAB // LOCAL WORKSPACE
-v2.1.0 · 光 · OFFLINE-FIRST · LOCAL + OPTIONAL GIT
+v2.2.0 · 光 · OFFLINE-FIRST · LOCAL + OPTIONAL GIT
 ────────────────────────────────────────────────────────────
   Project : demo
   Path    : /home/me/demo
@@ -39,7 +39,7 @@ hikari status --json
 | 9 | MANAGE | UNDO/REDO, HISTORY/LOG |
 | 10 | GIT GUIDE | penjelasan Git/GitHub |
 | 11 | TROUBLESHOOT | diagnosis read-only (juga untuk folder lokal) |
-| 12 | MISC | tree, grep, hash, backup, sync folder, rclone, ColorNote |
+| 12 | MISC | tree, grep, hash, backup, sync folder, rclone, HIKARI ./SSH |
 
 Subperintah CLI: `status scan pull push sync force-sync release release-manager undo-redo action-status doctor
 completion init watch notes time diff conflict repos pr issue actions plugins`.

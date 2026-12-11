@@ -7,6 +7,7 @@ from ...core.repo import GitRepo
 from ...tracking import success, warning
 from ...ui import ask_choice, color, confirm, spinner
 from ...ui.theme import BOLD, DIM, GRAY_VALUE, OCEAN_BLUE
+from .attachments import collect_attachments, resolve_attachments, merge_attachments, show_attachments, validate_all
 from .notes_preview import release_notes_preview
 
 
@@ -19,10 +20,18 @@ def parse_version(typed: str) -> str:
 
 def release_interactive(
     repo: GitRepo, version: str | None = None, yes: bool = False,
-    current: bool = False, custom: bool = False,
+    current: bool = False, custom: bool = False, attach: list[str] | None = None,
 ) -> None:
     if repo.status_porcelain():
         warning("Working tree has uncommitted changes. Commit or stash them first; release cancelled safely.")
+        return
+    # Validate --attach files first so a typo cannot fail halfway through publishing.
+    attachments: list = []
+    try:
+        for raw in attach or []:
+            attachments = merge_attachments(attachments, resolve_attachments(raw, repo.root))
+    except ValueError as exc:
+        warning(f"Invalid attachment: {exc} Release cancelled; nothing was changed.")
         return
     local_current, local_source = repo.local_version()
     current_version = local_current
@@ -102,16 +111,30 @@ def release_interactive(
         if selected_notes is None:
             return
         notes = selected_notes
+        if has_remote:
+            attachments = collect_attachments(repo.root, attachments)
     else:
         print(f"\n{notes}\n")
+    if attachments and not has_remote:
+        warning("No remote configured; attachments are ignored (nothing is uploaded to GitHub).")
+        attachments = []
+    if attachments:
+        print()
+        show_attachments(attachments)
     if has_remote:
-        prompt = f"Publish {target_version} from current HEAD (tag + push + GitHub Release)?"
+        extra = f" + {len(attachments)} attachment(s)" if attachments else ""
+        prompt = f"Publish {target_version} from current HEAD (tag + push + GitHub Release{extra})?"
     else:
         prompt = f"Create local tag {target_version} at current HEAD? (no remote configured)"
     if not yes and not confirm(prompt):
         warning("Release cancelled. No changes were made.")
         return
 
+    try:
+        attachments = validate_all(attachments)
+    except ValueError as exc:
+        warning(f"Attachment changed during release preparation: {exc} Release cancelled; nothing was changed.")
+        return
     # A release labels the current source snapshot; it must not silently stage/commit
     # unrelated working-tree edits or bump the project's version files.
     if repo.status_porcelain():
@@ -132,6 +155,14 @@ def release_interactive(
         return
     with spinner(f"Pushing tag {target_version}"):
         repo.push_tag(target_version)
-    with spinner("Publishing GitHub release"):
-        repo.github_release(target_version, notes)
+    try:
+        with spinner("Publishing GitHub release" + (f" + {len(attachments)} attachment(s)" if attachments else "")):
+            repo.github_release(target_version, notes, attachments)
+    except GitError as exc:
+        warning(f"The tag {target_version} was pushed, but the GitHub Release failed: {exc}")
+        print(color(f"    Recover: gh release create {target_version} --title {target_version} --notes-file <notes.md> <files...>", DIM))
+        print(color(f"    or, if the Release exists without files: gh release upload {target_version} <files...>", DIM))
+        return
     success(f"Release published and verified by gh: {target_version}")
+    if attachments:
+        print(f"  {len(attachments)} attachment(s) uploaded.")

@@ -91,7 +91,8 @@ def release(args, repo, path):
         local_current, _ = repo.local_version()
         if local_current:
             version = next_version(local_current, args.kind)
-    release_interactive(repo, version=version, yes=args.yes, current=args.current, custom=args.custom)
+    release_interactive(repo, version=version, yes=args.yes, current=args.current, custom=args.custom,
+                        attach=args.attach)
 
 
 def watch(args, repo, path):
