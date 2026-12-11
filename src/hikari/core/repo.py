@@ -217,6 +217,10 @@ class GitRepo:
         self.run_gh("release", "create", version, "--title", version, "--notes", notes,
                     *(str(Path(a).resolve()) for a in assets))
 
+    def github_release_upload(self, version: str, assets) -> None:
+        """Add files to an existing Release (replacing same-named assets from a failed attempt)."""
+        self.run_gh("release", "upload", version, *(str(Path(a).resolve()) for a in assets), "--clobber")
+
     def github_releases(self) -> list[dict[str, object]]:
         """List GitHub Releases with stable fields; fail closed on API/CLI errors."""
         raw = self.run_gh(

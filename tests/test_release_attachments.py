@@ -107,3 +107,125 @@ def test_release_failure_prints_recovery_not_crash(make_repo, files, capsys):
         release_interactive(repo, version="v1.0.0", yes=True, attach=[str(files / "hasil" / "a.ipk")])
     out = capsys.readouterr().out
     assert "upload failed" in out and "gh release upload" in out and "verified" not in out
+
+
+# ---- v2.2.1: retry + recovery -------------------------------------------------
+from hikari.core.errors import GitError
+from hikari.menus.release import publish as pub
+
+
+def test_transient_detection():
+    assert pub.is_transient('Post "https://api.github.com/graphql": net/http: TLS handshake timeout')
+    assert pub.is_transient("HTTP 502 Bad Gateway")
+    assert not pub.is_transient("HTTP 401: Bad credentials") and not pub.is_transient("tag already exists")
+
+
+def test_retries_transient_then_succeeds(repo, files, monkeypatch):
+    monkeypatch.setattr(pub.time, "sleep", lambda s: None)
+    calls = []
+    def flaky(*a):
+        calls.append(1)
+        if len(calls) < 3:
+            raise GitError("TLS handshake timeout")
+    with patch.object(repo, "github_release_exists", return_value=False), patch.object(repo, "github_release", side_effect=flaky):
+        assert pub.publish_release(repo, "v1.0.0", "n", [], interactive=False) is True
+    assert len(calls) == 3
+
+
+def test_non_transient_error_is_not_retried(repo, monkeypatch, capsys):
+    monkeypatch.setattr(pub.time, "sleep", lambda s: None)
+    with patch.object(repo, "github_release_exists", return_value=False), \
+         patch.object(repo, "github_release", side_effect=GitError("HTTP 401 bad credentials")) as gh:
+        assert pub.publish_release(repo, "v1.0.0", "n", [], interactive=False) is False
+    assert gh.call_count == 1
+
+
+def test_exhausted_retries_print_filled_recovery_command(repo, files, monkeypatch, capsys):
+    monkeypatch.setattr(pub.time, "sleep", lambda s: None)
+    asset = att.resolve_attachments("hasil/a.ipk", files)
+    with patch.object(repo, "github_release_exists", return_value=False), \
+         patch.object(repo, "github_release", side_effect=GitError("TLS handshake timeout")) as gh:
+        assert pub.publish_release(repo, "v1.0.0", "my notes", asset, interactive=False) is False
+    out = capsys.readouterr().out
+    assert gh.call_count == pub.AUTO_ATTEMPTS
+    assert "<" not in out.split("Recover manually")[1]  # no placeholders left
+    assert str(asset[0]) in out and "--notes-file" in out and "gh release upload" in out
+    saved = next((__import__("os").environ and __import__("pathlib").Path(__import__("os").environ["HIKARI_HOME"])).rglob("v1.0.0.md"))
+    assert saved.read_text().strip() == "my notes"
+
+
+def test_manual_retry_uploads_only_files_when_release_exists(repo, files, feed, monkeypatch):
+    monkeypatch.setattr(pub.time, "sleep", lambda s: None)
+    asset = att.resolve_attachments("hasil/a.ipk", files)
+    state = {"exists": False}
+    def create(*a):
+        state["exists"] = True            # created, but the upload part then failed
+        raise GitError("connection reset by peer")
+    with patch.object(repo, "github_release_exists", side_effect=lambda v: state["exists"]), \
+         patch.object(repo, "github_release", side_effect=create), \
+         patch.object(repo, "github_release_upload") as up:
+        feed(["1"])
+        assert pub.publish_release(repo, "v1.0.0", "n", asset, interactive=True) is True
+    up.assert_called_once()
+
+
+# ---- v2.2.2: resume a release whose tag exists but GitHub Release is missing ---
+from tests.conftest import git as _git  # noqa: E402
+
+
+def _resume_repo(make_repo):
+    repo = make_repo({"VERSION": "1.0.0\n", "CHANGELOG.md": "# Changelog\n\n## [1.0.0] - x\n\n- first\n"})
+    _git(repo.root, "tag", "-a", "v1.0.0", "-m", "Release v1.0.0")
+    return repo
+
+
+def _run_resume(repo, feed, answers, remote_tag, release_exists=False, **kw):
+    feed(answers)
+    with patch.object(repo, "has_remote", return_value=True), patch.object(repo, "remote_tag_exists", return_value=remote_tag), \
+         patch.object(repo, "github_release_exists", return_value=release_exists), patch.object(repo, "push_tag") as push, \
+         patch.object(repo, "github_release") as gh:
+        release_interactive(repo, version="v1.0.0", **kw)
+    return push, gh
+
+
+def test_resume_pushes_missing_tag_and_creates_release(make_repo, feed, capsys):
+    repo = _resume_repo(make_repo)
+    # confirm resume, notes menu "1", decline attachments, confirm publish
+    push, gh = _run_resume(repo, feed, ["y", "1", "n", "y"], remote_tag=False)
+    assert push.called and gh.called
+    assert "RESUME" in capsys.readouterr().out
+
+
+def test_resume_skips_push_when_remote_tag_exists(make_repo, feed):
+    repo = _resume_repo(make_repo)
+    push, gh = _run_resume(repo, feed, ["y", "1", "n", "y"], remote_tag=True)
+    assert not push.called and gh.called
+
+
+def test_resume_declined_changes_nothing(make_repo, feed):
+    repo = _resume_repo(make_repo)
+    push, gh = _run_resume(repo, feed, ["n"], remote_tag=True)
+    assert not push.called and not gh.called
+
+
+def test_resume_never_automatic_with_yes(make_repo, feed, capsys):
+    repo = _resume_repo(make_repo)
+    push, gh = _run_resume(repo, feed, [], remote_tag=True, yes=True)
+    assert not push.called and not gh.called and "interactively" in capsys.readouterr().out
+
+
+def test_existing_release_still_refused_with_upload_hint(make_repo, feed, capsys):
+    repo = _resume_repo(make_repo)
+    push, gh = _run_resume(repo, feed, [], remote_tag=True, release_exists=True)
+    out = capsys.readouterr().out
+    assert not gh.called and "already exists" in out and "gh release upload" in out
+
+
+def test_resume_keeps_tag_when_push_fails(make_repo, feed, capsys):
+    repo = _resume_repo(make_repo)
+    feed(["y", "1", "n", "y"])
+    with patch.object(repo, "has_remote", return_value=True), patch.object(repo, "remote_tag_exists", return_value=False), \
+         patch.object(repo, "github_release_exists", return_value=False), \
+         patch.object(repo, "push_tag", side_effect=GitError("TLS handshake timeout")), patch.object(repo, "github_release") as gh:
+        release_interactive(repo, version="v1.0.0")
+    assert repo.tag_exists("v1.0.0") and not gh.called and "Could not push tag" in capsys.readouterr().out

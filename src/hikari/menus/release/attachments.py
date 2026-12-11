@@ -89,7 +89,7 @@ def show_attachments(files: list[Path]) -> None:
 
 
 def _add(files: list[Path], root: Path) -> list[Path]:
-    print("  Masukkan path file (boleh pola, mis. hasil/ipk/*.ipk). Path relatif dihitung dari folder proyek.")
+    print("  Masukkan path file (boleh pola, mis. hasil/zip/*.zip). Path relatif dihitung dari folder proyek.")
     raw = input("  File: ")
     if not raw.strip():
         return files

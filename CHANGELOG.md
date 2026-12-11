@@ -1,5 +1,23 @@
 # Changelog
 
+## [2.2.2] - 2026-12-11
+
+### Ditambahkan
+- RELEASE → Create: **resume release**. Jika tag versi itu sudah ada (lokal/remote) tetapi GitHub Release-nya belum terbuat (mis. gagal karena jaringan), HIKARI tidak lagi menolak mentah-mentah: menampilkan status (tag lokal / tag remote / Release), meminta konfirmasi, lalu menyelesaikan sisanya (push tag bila belum ada + buat Release + lampiran) tanpa membuat ulang atau memindahkan tag. Gagal push tag kini juga ditangani dengan pesan dan tag lokal dipertahankan.
+- Jika Release sudah ada, HIKARI tetap menolak duplikat dan menampilkan perintah `gh release upload` untuk menambah file.
+
+### Diubah
+- Mode `--yes` tidak pernah me-resume otomatis (butuh konfirmasi interaktif).
+
+## [2.2.1] - 2026-12-11
+
+### Diperbaiki
+- RELEASE: bila GitHub Release gagal karena jaringan (TLS handshake timeout, 502/503/504, dll.), HIKARI mencoba ulang otomatis 3×. Bila tetap gagal, notes disimpan ke `~/.hikari/release-notes/` dan perintah pemulihan lengkap (path proyek, notes, dan file lampiran sudah terisi) ditampilkan, plus pilihan **Retry now** tanpa membuat tag ulang. Retry yang menemukan Release sudah ada hanya mengunggah file lampiran (`--clobber`).
+- Pesan "verified by gh" kini benar-benar memverifikasi Release lewat `gh`.
+
+### Diubah
+- Contoh path pada prompt attachment: `hasil/zip/*.zip`.
+
 ## [2.2.0] - 2026-12-11
 
 ### Ditambahkan

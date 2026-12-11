@@ -9,6 +9,7 @@ from ...ui import ask_choice, color, confirm, spinner
 from ...ui.theme import BOLD, DIM, GRAY_VALUE, OCEAN_BLUE
 from .attachments import collect_attachments, resolve_attachments, merge_attachments, show_attachments, validate_all
 from .notes_preview import release_notes_preview
+from .publish import publish_release
 
 
 def parse_version(typed: str) -> str:
@@ -74,19 +75,40 @@ def release_interactive(
             return
 
     parse_version(target_version)
-    if repo.tag_exists(target_version):
-        warning(f"Tag {target_version} already exists locally. Refusing duplicate/overwrite release.")
-        return
     has_remote = repo.has_remote()
-    if has_remote and repo.remote_tag_exists(target_version):
-        warning(f"Remote tag {target_version} already exists. Refusing to overwrite remote history.")
-        return
+    local_tag = repo.tag_exists(target_version)
+    remote_tag = has_remote and repo.remote_tag_exists(target_version)
     if has_remote and repo.github_release_exists(target_version):
         warning(f"GitHub Release {target_version} already exists. Refusing to create a duplicate.")
+        print(color("    To add files to it: gh release upload " + target_version + " <files...> --clobber", DIM))
         return
+    resume = local_tag or remote_tag
+    if resume:
+        # A previous run created/pushed the tag but never produced the GitHub Release (network drop, etc.).
+        if not has_remote:
+            warning(f"Tag {target_version} already exists locally. Refusing duplicate/overwrite release.")
+            return
+        print(f"\n  {color('RESUME', OCEAN_BLUE)}  tag {target_version} exists but has no GitHub Release yet")
+        print(f"    local tag: {'yes' if local_tag else 'no'}   remote tag: {'yes' if remote_tag else 'no'}   GitHub Release: missing")
+        if local_tag and repo.run("rev-list", "-n", "1", target_version, check=False) != repo.run("rev-parse", "HEAD", check=False):
+            warning(f"Tag {target_version} does not point at the current HEAD; the Release will describe the tag, not HEAD.")
+        if yes:
+            warning(f"Tag {target_version} already exists. Run this release interactively (without --yes) to finish it.")
+            return
+        if not confirm(f"Finish release {target_version} (push tag if missing + create GitHub Release)? The tag is NOT recreated"):
+            warning("Cancelled. No changes were made.")
+            return
+        if not local_tag:
+            warning(f"Tag {target_version} exists only on the remote; fetch it first (git fetch --tags), then retry.")
+            return
 
-    latest_tag = repo.latest_tag()
-    commits = repo.commits_since(latest_tag) if latest_tag else repo.run("log", "--pretty=format:%s", check=False).splitlines()
+    if resume:
+        previous = repo.run("describe", "--tags", "--abbrev=0", f"{target_version}^", check=False) or None
+        range_ = f"{previous}..{target_version}" if previous else target_version
+        commits = repo.run("log", range_, "--pretty=format:%s", check=False).splitlines()
+    else:
+        latest_tag = repo.latest_tag()
+        commits = repo.commits_since(latest_tag) if latest_tag else repo.run("log", "--pretty=format:%s", check=False).splitlines()
     if not commits:
         warning(f"No commits available for release {target_version}. Nothing to release.")
         return
@@ -123,7 +145,10 @@ def release_interactive(
         show_attachments(attachments)
     if has_remote:
         extra = f" + {len(attachments)} attachment(s)" if attachments else ""
-        prompt = f"Publish {target_version} from current HEAD (tag + push + GitHub Release{extra})?"
+        if resume:
+            prompt = f"Publish existing tag {target_version} (push if needed + GitHub Release{extra})?"
+        else:
+            prompt = f"Publish {target_version} from current HEAD (tag + push + GitHub Release{extra})?"
     else:
         prompt = f"Create local tag {target_version} at current HEAD? (no remote configured)"
     if not yes and not confirm(prompt):
@@ -140,29 +165,26 @@ def release_interactive(
     if repo.status_porcelain():
         warning("Working tree changed during release preparation. Commit or stash changes; release cancelled safely.")
         return
-    if repo.tag_exists(target_version):
-        warning(f"Tag {target_version} was created concurrently. No release tag was changed.")
-        return
-    try:
-        with spinner(f"Creating tag {target_version}"):
-            repo.tag(target_version)
-    except GitError as exc:
-        warning(f"Could not create release tag {target_version}: {exc}")
-        return
+    if not resume:
+        if repo.tag_exists(target_version):
+            warning(f"Tag {target_version} was created concurrently. No release tag was changed.")
+            return
+        try:
+            with spinner(f"Creating tag {target_version}"):
+                repo.tag(target_version)
+        except GitError as exc:
+            warning(f"Could not create release tag {target_version}: {exc}")
+            return
     if not has_remote:
         success(f"Local release tag created: {target_version}")
         warning("No remote configured; GitHub publication skipped.")
         return
-    with spinner(f"Pushing tag {target_version}"):
-        repo.push_tag(target_version)
-    try:
-        with spinner("Publishing GitHub release" + (f" + {len(attachments)} attachment(s)" if attachments else "")):
-            repo.github_release(target_version, notes, attachments)
-    except GitError as exc:
-        warning(f"The tag {target_version} was pushed, but the GitHub Release failed: {exc}")
-        print(color(f"    Recover: gh release create {target_version} --title {target_version} --notes-file <notes.md> <files...>", DIM))
-        print(color(f"    or, if the Release exists without files: gh release upload {target_version} <files...>", DIM))
-        return
-    success(f"Release published and verified by gh: {target_version}")
-    if attachments:
-        print(f"  {len(attachments)} attachment(s) uploaded.")
+    if not remote_tag:
+        try:
+            with spinner(f"Pushing tag {target_version}"):
+                repo.push_tag(target_version)
+        except GitError as exc:
+            warning(f"Could not push tag {target_version}: {exc}")
+            print(color(f"    The local tag is kept. Run RELEASE → Create again and choose the same version to retry the push.", DIM))
+            return
+    publish_release(repo, target_version, notes, attachments, interactive=not yes)
