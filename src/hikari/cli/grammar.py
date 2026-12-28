@@ -20,7 +20,7 @@ GIT_ONLY = frozenset({
 
 
 def build_parser() -> argparse.ArgumentParser:
-    p = argparse.ArgumentParser(prog="hikari", description="HIKARI/.LAB cyberpunk Git/GitHub workflow console.")
+    p = argparse.ArgumentParser(prog="hikari", description="HIKARI ./GIT cyberpunk Git/GitHub workflow console.")
     p.add_argument("--version", action="version",
                    version=f"hikari {get_version()} (python {sys.version_info.major}.{sys.version_info.minor}.{sys.version_info.micro})")
     p.add_argument("--path", type=Path, default=Path.cwd(), help="Project path (default: current directory)")
@@ -37,13 +37,13 @@ def build_parser() -> argparse.ArgumentParser:
     sub.add_parser("undo-redo", help="safely undo commits, redo a revert, or restore unstaged file edits")
 
     rel = sub.add_parser("release")
-    rel.add_argument("kind", nargs="?", choices=("patch", "minor", "major", "notes"), default="patch")
+    rel.add_argument("kind", nargs="?", choices=("patch", "minor", "major", "notes"), default=None)
     rel.add_argument("--version", dest="version", help="Explicit version, e.g. v1.2.3")
     rel.add_argument("--from", dest="from_ref", help="Starting tag/ref for release notes")
     rel.add_argument("--to", dest="to_ref", default="HEAD", help="Ending tag/ref for release notes")
     rel.add_argument("--from-last-tag", action="store_true", help="Use the latest tag as the starting ref")
     rel.add_argument("--template", choices=("keepachangelog", "simple", "github"), default="keepachangelog")
-    rel.add_argument("--write", action="store_true", help="Append generated notes to docs/CHANGELOG.md")
+    rel.add_argument("--write", action="store_true", help="Insert generated notes into CHANGELOG.md")
     rel.add_argument("--current", action="store_true", help="Release the version already declared by the project")
     rel.add_argument("--custom", action="store_true", help="Prompt for a custom target version")
     rel.add_argument("--attach", action="append", default=[], metavar="FILE",
@@ -78,13 +78,18 @@ def build_parser() -> argparse.ArgumentParser:
     repos.add_argument("target", nargs="?")
     for group in ("pr", "issue", "actions"):
         cmd = sub.add_parser(group, help=f"GitHub {group} management")
-        cmd.add_argument("action", choices=("list", "view", "create", "merge", "close", "logs"))
+        choices = {"pr": ("list", "view", "create", "merge", "close"), "issue": ("list", "view", "create", "close"),
+                   "actions": ("list", "view", "logs", "workflows", "run", "rerun", "cancel", "download")}[group]
+        cmd.add_argument("action", choices=choices)
         cmd.add_argument("number", nargs="?")
         cmd.add_argument("--title")
         cmd.add_argument("--body")
-        cmd.add_argument("--base", default="main")
+        cmd.add_argument("--base", help="Target branch (default: the repository default)")
         cmd.add_argument("--fill", action="store_true")
         cmd.add_argument("--squash", action="store_true")
+        if group == "actions":
+            cmd.add_argument("--ref", help="Branch or tag for 'run'")
+            cmd.add_argument("-f", "--field", action="append", default=[], help="Workflow input key=value")
     plugins = sub.add_parser("plugins", help="list locally installed HIKARI plugins")
     plugins.add_argument("action", choices=("list", "info", "reload"), nargs="?", default="list")
     plugins.add_argument("name", nargs="?")

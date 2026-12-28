@@ -136,7 +136,7 @@ def test_github_commands_validate_before_calling_gh(repo, capsys):
     with pytest.raises(SystemExit):
         run("--path", str(repo.root), "issue", "create")
     with pytest.raises(SystemExit):
-        run("--path", str(repo.root), "actions", "merge", "1")
+        run("--path", str(repo.root), "actions", "run")
     assert capsys.readouterr().out.count("✗") == 3
 
 

@@ -5,10 +5,12 @@ import json
 import re
 from pathlib import Path
 
-try:
-    import tomllib
-except ModuleNotFoundError:  # pragma: no cover - Python < 3.11
-    tomllib = None
+from .toml_lite import load_project
+
+# Only explicit version statements count in prose files, never any x.y.z in the text.
+_HEADING = r"^##[ \t]+\[?v?(\d+\.\d+\.\d+)"
+_PROSE = (r"(?:\bversion\b[ \t]*[:=]?[ \t]*\**v?|badge/version-v?|\bversi\b[ \t]*[:=]?[ \t]*v?)(\d+\.\d+\.\d+)"
+          r"|^#[^\n]*?\bv(\d+\.\d+\.\d+)")
 
 
 def detect_local_version(root: Path) -> tuple[str | None, str | None]:
@@ -24,9 +26,8 @@ def detect_local_version(root: Path) -> tuple[str | None, str | None]:
         if not path.is_file():
             continue
         try:
-            if filename == "pyproject.toml" and tomllib is not None:
-                data = tomllib.loads(path.read_text(encoding="utf-8"))
-                value = data.get("project", {}).get("version")
+            if filename == "pyproject.toml":
+                value = load_project(path).get("version")
             elif filename == "package.json":
                 data = json.loads(path.read_text(encoding="utf-8"))
                 value = data.get("version")
@@ -46,9 +47,10 @@ def detect_local_version(root: Path) -> tuple[str | None, str | None]:
         if not path.is_file():
             continue
         try:
-            match = re.search(r"(?<!\d)v?(\d+\.\d+\.\d+)", path.read_text(encoding="utf-8"), re.I)
+            pattern = _HEADING if filename == "CHANGELOG.md" else _PROSE
+            match = re.search(pattern, path.read_text(encoding="utf-8"), re.I | re.M)
             if match:
-                return f"v{match.group(1)}", filename
+                return f"v{next(g for g in match.groups() if g)}", filename
         except (OSError, UnicodeError):
             continue
     return None, None

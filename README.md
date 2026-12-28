@@ -1,11 +1,11 @@
-# HIKARI /.LAB v2
+# HIKARI ./GIT
 
 Konsol Git/GitHub yang aman dan *offline-first* — **dibangun ulang dari awal** dengan struktur modular.
-Tampilan dan alur sama dengan hikari-lab 0.9.1: dashboard 12 menu, Local Mode vs Git Mode, aksi berisiko
+Tampilan dan alur sama dengan hikari-lab 0.9.1: dashboard 13 menu, Local Mode vs Git Mode, aksi berisiko
 selalu default **N**, riwayat aksi disimpan di luar repo target. Hanya stdlib, Python ≥ 3.10.
 
 ```
-[] H I K A R I /.LAB // LOCAL WORKSPACE
+▸_ H I K A R I ./GIT // LOCAL WORKSPACE
 v2.2.2 · 光 · OFFLINE-FIRST · LOCAL + OPTIONAL GIT
 ────────────────────────────────────────────────────────────
   Project : demo
@@ -24,7 +24,7 @@ hikari ~/proyek   # atau tentukan folder
 hikari status --json
 ```
 
-## 12 menu
+## 13 menu
 
 | # | Menu | Fungsi |
 |---|------|--------|
@@ -40,6 +40,18 @@ hikari status --json
 | 10 | GIT GUIDE | penjelasan Git/GitHub |
 | 11 | TROUBLESHOOT | diagnosis read-only (juga untuk folder lokal) |
 | 12 | MISC | tree, grep, hash, backup, sync folder, rclone, HIKARI ./SSH |
+| 13 | ACTIONS | GitHub Actions: daftar run, log gagal, re-run, cancel, jalankan workflow, unduh artifact |
+
+Butuh `gh` yang sudah login untuk ACTIONS dan info rilis GitHub. Set `HIKARI_OFFLINE=1` agar dashboard tidak
+menghubungi GitHub sama sekali.
+
+```bash
+hikari actions workflows
+hikari actions run build.yml --ref main -f channel=beta
+hikari actions download 123456789
+```
+
+Pindah dari versi lama: `pip uninstall hikari-lab` lalu `pip install .` (perintah tetap `hikari`, data tetap di `~/.hikari`).
 
 Subperintah CLI: `status scan pull push sync force-sync release release-manager undo-redo action-status doctor
 completion init watch notes time diff conflict repos pr issue actions plugins`.

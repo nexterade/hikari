@@ -151,19 +151,70 @@ class GitRepo:
     def commit(self, message: str) -> None:
         self.run("commit", "-m", message)
 
+    def require_branch(self) -> str:
+        branch = self.branch()
+        if branch == "(detached)":
+            raise GitError("HEAD is detached. Switch to a branch first (git switch <branch>).")
+        return branch
+
     def push(self) -> None:
         if not self.has_remote():
             raise GitError("No origin remote configured. PUSH requires a remote.")
-        self.run("push", "origin", self.branch())
+        branch = self.require_branch()
+        flags = () if self.upstream() else ("-u",)
+        self.run("push", *flags, "origin", branch)
 
-    def pull(self) -> None:
-        self.run("pull", "--ff-only")
+    def pull(self) -> str:
+        branch = self.require_branch()
+        if not self.upstream():
+            raise GitError(f"Branch '{branch}' has no upstream yet. PUSH once to set it.")
+        return self.run("pull", "--ff-only")
 
     def fetch(self) -> None:
         self.run("fetch", "origin")
 
+    def tracking_ref(self) -> str:
+        """Upstream, else origin/<branch> when it exists, else an empty string."""
+        upstream = self.upstream()
+        if upstream:
+            return upstream
+        ref = f"origin/{self.branch()}"
+        return ref if self.run("rev-parse", "--verify", "-q", ref, check=False) else ""
+
+    def rebase(self, onto: str) -> None:
+        """Rebase onto ``onto``; on conflict abort so the branch is left as it was."""
+        try:
+            self.run("rebase", onto)
+        except GitError as exc:
+            self.run("rebase", "--abort", check=False)
+            raise GitError(f"Rebase hit a conflict and was aborted; your commits are unchanged.\n{exc}") from None
+
+    def head_is_on_remote(self) -> bool:
+        return bool(self.run("branch", "-r", "--contains", "HEAD", check=False))
+
+    def force_sync_preview(self) -> dict[str, list[str]]:
+        branch = self.require_branch()
+        if not self.run("rev-parse", "--verify", "-q", f"origin/{branch}", check=False):
+            raise GitError(f"origin/{branch} does not exist; nothing to force-sync to.")
+        return {
+            "commits": self.run("log", f"origin/{branch}..HEAD", "--pretty=format:%h %s", check=False).splitlines(),
+            "changes": [path for _c, path, _o in parse_porcelain(self.status_porcelain())],
+        }
+
+    def backup_state(self, stamp: str) -> list[str]:
+        """Keep HEAD and all uncommitted work recoverable; return the restore commands."""
+        steps = []
+        if self.run("rev-parse", "--verify", "-q", "HEAD", check=False):
+            ref = f"refs/hikari/backup/{stamp}"
+            self.run("update-ref", ref, "HEAD")
+            steps.append(f"git branch recovered-{stamp} {ref}")
+        if self.status_porcelain():
+            self.run("stash", "push", "--include-untracked", "-m", f"hikari-force-sync-{stamp}")
+            steps.append("git stash list   &&   git stash pop")
+        return steps
+
     def force_sync(self) -> None:
-        branch = self.branch()
+        branch = self.require_branch()
         self.run("reset", "--hard", f"origin/{branch}")
         self.run("clean", "-fd")
 

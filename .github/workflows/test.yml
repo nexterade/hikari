@@ -12,16 +12,19 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        python-version: ["3.10", "3.11", "3.12"]
+        python-version: ["3.10", "3.11", "3.12", "3.13"]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with:
           python-version: ${{ matrix.python-version }}
-      - name: Run canonical test suite
-        run: python -m unittest discover -s tests -v
-      - name: Package and validate release artifact on version tags
-        if: startsWith(github.ref, 'refs/tags/v')
+      - name: Install test tools
+        run: python -m pip install pytest
+      - name: Run tests
+        run: python -m pytest -q tests
+      - name: Release preflight
+        run: python tools/preflight.py
+      - name: Install and smoke test
         run: |
-          zip -r "$RUNNER_TEMP/hikari-release.zip" . -x ".git/*" "*/__pycache__/*" "__pycache__/*" "*.pyc"
-          python tests/release_preflight.py "$RUNNER_TEMP/hikari-release.zip"
+          python -m pip install .
+          hikari --version

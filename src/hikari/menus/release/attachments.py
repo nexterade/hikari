@@ -4,19 +4,17 @@ from __future__ import annotations
 import glob
 from pathlib import Path
 
+from ...core.secrets import has_secret_content, is_secret_name
 from ...tracking import success, warning
 from ...ui import ask_choice, color, confirm
 from ...ui.theme import BOLD, DIM, GRAY_VALUE, OCEAN_BLUE
 from ..misc._util import fmt_size
 
 MAX_ASSET_BYTES = 2 * 1024**3  # GitHub's per-asset limit (2 GiB)
-SENSITIVE_SUFFIXES = (".pem", ".key", ".p12", ".pfx", ".keystore", ".jks", ".kdbx")
-SENSITIVE_NAMES = (".env", ".netrc", "id_rsa", "id_ed25519", "id_ecdsa", "credentials.json")
 
 
 def is_sensitive(path: Path) -> bool:
-    name = path.name.lower()
-    return name in SENSITIVE_NAMES or name.startswith(".env.") or name.endswith(SENSITIVE_SUFFIXES)
+    return is_secret_name(path.name) or has_secret_content(path)
 
 
 def resolve_attachments(raw: str, root: Path) -> list[Path]:
@@ -31,7 +29,8 @@ def resolve_attachments(raw: str, root: Path) -> list[Path]:
     pattern = Path(text).expanduser()
     if not pattern.is_absolute():
         pattern = Path(root) / pattern
-    matches = sorted(glob.glob(str(pattern))) if glob.has_magic(str(pattern)) else [str(pattern)]
+    is_pattern = glob.has_magic(str(pattern)) and not pattern.is_file()  # "app[1].zip" is a real name
+    matches = sorted(glob.glob(str(pattern))) if is_pattern else [str(pattern)]
     if not matches:
         raise ValueError(f"Tidak ada file yang cocok dengan: {text}")
     found: list[Path] = []

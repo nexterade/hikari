@@ -18,9 +18,9 @@ def banner(version: str, info=None) -> None:
     ver = version.lstrip("v")
     print()
     print(
-        color("[] ", OCEAN_BLUE)
+        color("▸_ ", OCEAN_BLUE)
         + color("H I K A R I", PURPLE_BOLD)
-        + color(" /.LAB", OCEAN_BLUE)
+        + color(" ./GIT", OCEAN_BLUE)
         + color(" // ", GRAY_BORDER)
         + color("LOCAL WORKSPACE", OCEAN_BOLD)
     )

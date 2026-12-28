@@ -31,7 +31,7 @@ def test_ui_never_imports_menus_or_core_flows():
 
 def test_every_menu_module_exposes_an_operation():
     from hikari.menus import OPERATIONS
-    assert len({op.key for op in OPERATIONS}) == 12
+    assert len({op.key for op in OPERATIONS}) == 13
 
 
 def test_every_source_module_is_exercised_by_a_test_file():

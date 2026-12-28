@@ -6,9 +6,10 @@ from typing import Callable
 
 from ..core.repo import GitRepo
 from ..tracking import warning
-from ..ui import color
+from ..ui import color, confirm
 from ..ui.theme import ACCENT, DIM
 from ..core.commit_message import suggest_commit_message
+from ..core.secrets import secret_changes
 
 Project = "GitRepo | LocalProject"
 
@@ -41,7 +42,19 @@ def require_git(project, message: str) -> bool:
     return False
 
 
-def ask_commit_message(repo: GitRepo) -> str:
+def guard_secrets(repo: GitRepo, yes: bool = False) -> bool:
+    """False = stop: the pending changes hold secret-like files the user did not approve."""
+    found = secret_changes(repo)
+    if not found:
+        return True
+    warning("Mirip file rahasia: " + ", ".join(found[:8]))
+    if not yes and confirm("Tetap ikutkan ke commit dan push?"):
+        return True
+    warning("Cancelled. Nothing was staged or committed. Add these files to .gitignore, then retry.")
+    return False
+
+
+def ask_commit_message(repo: GitRepo, auto: bool = False) -> str:
     """Show the smart suggestion (with reasons) and let the user accept or override it."""
     suggestion = suggest_commit_message(repo)
     print(f"  Suggested message: {color(suggestion.subject, ACCENT)}")
@@ -51,6 +64,8 @@ def ask_commit_message(repo: GitRepo) -> str:
         warning(note)
     if suggestion.body:
         print(color("    (a short file list will be added as the commit body)", DIM))
+    if auto:
+        return suggestion.full
     raw = input("  Commit message [Enter = use suggestion, or type your own]: ").strip()
     if not raw or raw.lower() == "auto":
         return suggestion.full

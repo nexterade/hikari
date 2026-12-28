@@ -17,8 +17,8 @@ if f'version = "{pep440}"' not in (ROOT / "pyproject.toml").read_text():
 head = re.search(r"^## \[([^\]]+)\]", (ROOT / "CHANGELOG.md").read_text(), re.M)
 if not head or head.group(1) != version:
     failures.append("CHANGELOG top entry != VERSION")
-if "12 menu" not in (ROOT / "README.md").read_text():
-    failures.append("README must mention the 12 menus")
+if "13 menu" not in (ROOT / "README.md").read_text():
+    failures.append("README must mention the 13 menus")
 if any(p for p in ROOT.rglob("*.bak")):
     failures.append("stray .bak files")
 print("PREFLIGHT " + ("FAIL: " + "; ".join(failures) if failures else "PASS"))

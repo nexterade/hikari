@@ -30,7 +30,7 @@ def test_b1_profile_works_when_tomllib_missing(tmp_path):
     env = {**os.environ, "PYTHONPATH": str(ROOT / "src")}
     result = subprocess.run([sys.executable, "-c", script, str(tmp_path)], env=env, text=True, capture_output=True)
     assert result.returncode == 0, result.stderr
-    assert result.stdout.strip() == tmp_path.name
+    assert result.stdout.strip() == "demo"  # read even without tomllib
 
 
 def test_b2_preserves_first_status_path_and_auto_commit_prefix(tmp_path):

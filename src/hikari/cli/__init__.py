@@ -55,6 +55,9 @@ def main(argv: list[str] | None = None) -> None:
             run_wizard(repo)
             return
         HANDLERS[args.command](args, repo, path)
+    except (KeyboardInterrupt, EOFError):
+        print("\nDibatalkan.")
+        raise SystemExit(130)
     except (GitError, ValueError, RuntimeError, OSError) as exc:
         error(str(exc))
         raise SystemExit(1)

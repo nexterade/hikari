@@ -1,11 +1,11 @@
 #!/data/data/com.termux/files/usr/bin/bash
 # HIKARI ./SSH — Interactive SSH Manager for Termux
-# Version: 2.0.0
+# Version: 2.1.1
 
 set -o nounset
 
 APP_NAME='HIKARI ./SSH'
-APP_VERSION='2.1.0'
+APP_VERSION='2.1.1'
 CONFIG_DIR="${XDG_CONFIG_HOME:-$HOME/.config}/hikari-ssh"
 DATA_FILE="$CONFIG_DIR/hosts.tsv"
 SSH_DIR="$HOME/.ssh"
@@ -245,13 +245,13 @@ install_key() {
   warn 'You will be asked for the router password if password authentication is enabled.'
   # Public key is generated locally and contains no shell metacharacters beyond safe key fields.
   if ssh -F "$SSH_CONFIG" "$alias" \
-    "umask 077; mkdir -p /etc/dropbear; touch /etc/dropbear/authorized_keys; grep -qxF '$pub' /etc/dropbear/authorized_keys || printf '%s\\n' '$pub' >> /etc/dropbear/authorized_keys; chmod 600 /etc/dropbear/authorized_keys"; then
+    "umask 077; if [ -f /etc/openwrt_release ]; then f=/etc/dropbear/authorized_keys; else mkdir -p ~/.ssh; f=~/.ssh/authorized_keys; fi; touch \$f; grep -qxF '$pub' \$f || printf '%s\\n' '$pub' >> \$f; chmod 600 \$f"; then
     ok 'Public key installation command completed.'
     info 'Testing key-only authentication...'
     if ssh -F "$SSH_CONFIG" -o BatchMode=yes -o PreferredAuthentications=publickey "$alias" 'printf "Public-key authentication OK\\n"'; then
       ok 'Passwordless SSH authentication verified.'
     else
-      warn 'Key-only login failed. Check Dropbear authorized_keys support and server configuration.'
+      warn 'Key-only login failed. Check authorized_keys support and SSH configuration.'
     fi
   else
     err 'Could not install the public key. Check password login and router permissions.'

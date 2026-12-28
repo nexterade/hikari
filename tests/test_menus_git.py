@@ -121,12 +121,12 @@ def test_sync_decline_changes_nothing(repo, monkeypatch, capsys):
     assert repo.status_porcelain() != ""
 
 
-def test_sync_yes_flag_skips_confirmation(with_remote, feed):
+def test_sync_yes_never_prompts(with_remote, feed):
     repo, remote = with_remote
     (repo.root / "README.md").write_text("after\n", encoding="utf-8")
-    feed(["sync msg"])
+    feed([])
     sync.sync(repo, yes=True)
-    assert git(remote, "log", "-1", "--format=%s") == "sync msg"
+    assert git(remote, "log", "-1", "--format=%s") == "docs: update README.md"
 
 
 def test_sync_hub_back_and_unknown(repo, feed, capsys):

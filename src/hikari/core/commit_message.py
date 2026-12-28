@@ -20,6 +20,8 @@ import re
 from dataclasses import dataclass, field
 from pathlib import Path, PurePosixPath
 
+from .secrets import is_secret_name
+
 MAX_SUBJECT = 72
 _DIFF_LIMIT = 400_000
 _READ_LIMIT = 64_000
@@ -48,7 +50,6 @@ VERSION_FILES = {"version", "version.txt", "version.py", "_version.py", "__init_
 LOCK_NAMES = {"pipfile.lock", "poetry.lock", "package-lock.json", "yarn.lock", "pnpm-lock.yaml", "cargo.lock",
               "go.sum", "gemfile.lock", "composer.lock"}
 CHANGELOG_STEMS = {"changelog", "changes", "history", "release-notes", "release_notes", "releases", "news"}
-SECRETISH_EXT = {".pem", ".key", ".p12", ".pfx", ".kdbx"}
 
 _TEST_RE = re.compile(r"^(test_.*|.*_test\.\w+|.*\.(test|spec)\.\w+|conftest\.py)$", re.I)
 _FIX_RE = re.compile(r"\b(fix(?:e[sd]|ing)?|bugs?|crash(?:es|ed)?|typos?|regressions?|workarounds?|hotfix)\b", re.I)
@@ -146,13 +147,6 @@ def _is_changelog(path: str) -> bool:
     return p.suffix.lower() in DOC_EXT and p.stem.lower().replace(" ", "-") in CHANGELOG_STEMS
 
 
-def _is_secretish(path: str) -> bool:
-    p = PurePosixPath(path)
-    lower = p.name.lower()
-    return (lower == ".env" or (lower.startswith(".env.") and "example" not in lower and "sample" not in lower)
-            or p.suffix.lower() in SECRETISH_EXT or lower.startswith("id_rsa") or lower.startswith("id_ed25519"))
-
-
 # ───────────────────────── git data collection ─────────────────────────
 
 def _parse_diff(text: str) -> dict[str, tuple[list[str], int]]:
@@ -234,7 +228,7 @@ def collect_changes(repo) -> list[Change]:
     diff = _parse_diff(diff_text)
     reads = 0
     for ch in changes:
-        if _is_secretish(ch.path):
+        if is_secret_name(ch.path):
             continue                                # never open anything that looks like a secret
         if ch.path in diff:
             ch.added_lines, ch.removed = diff[ch.path]
@@ -518,7 +512,7 @@ def suggest_commit_message(repo) -> CommitSuggestion:
             lines.append(f"- … and {len(changes) - 12} more file(s)")
         body = "\n".join(lines)
     warnings = [f"'{c.path}' looks like it may contain secrets — check .gitignore before committing."
-                for c in changes if _is_secretish(c.path) and c.kind != "deleted"]
+                for c in changes if is_secret_name(c.path) and c.kind != "deleted"]
     return CommitSuggestion(subject, body, typ, scope, style, reasons, warnings)
 
 

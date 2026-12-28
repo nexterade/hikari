@@ -25,7 +25,7 @@ def github_repo_menu(repo) -> None:
         return
 
     if not isinstance(repo, GitRepo):
-        warning("Initialize Git locally first with [10] INIT REPO. No upload has occurred.")
+        warning("Initialize Git locally first with [7] REPOSITORY → initialize. No upload has occurred.")
         return
 
     if repo.has_remote():

@@ -7,7 +7,7 @@ from ...core.repo import GitRepo
 from ...tracking import success, warning
 from ...ui import ask_choice, color, confirm, spinner
 from ...ui.theme import BOLD, DIM, GRAY_VALUE, OCEAN_BLUE
-from .attachments import collect_attachments, resolve_attachments, merge_attachments, show_attachments, validate_all
+from .attachments import collect_attachments, is_sensitive, resolve_attachments, merge_attachments, show_attachments, validate_all
 from .notes_preview import release_notes_preview
 from .publish import publish_release
 
@@ -34,6 +34,15 @@ def release_interactive(
     except ValueError as exc:
         warning(f"Invalid attachment: {exc} Release cancelled; nothing was changed.")
         return
+    flagged = [p.name for p in attachments if is_sensitive(p)]
+    if flagged:
+        warning("Lampiran mirip kunci/kredensial: " + ", ".join(flagged))
+        if yes:
+            warning("Release cancelled; --yes never uploads secret-like files. Nothing was changed.")
+            return
+        if not confirm("Tetap lampirkan ke release?"):
+            warning("Release cancelled. Nothing was changed.")
+            return
     local_current, local_source = repo.local_version()
     current_version = local_current
     if current_version:
@@ -165,6 +174,19 @@ def release_interactive(
     if repo.status_porcelain():
         warning("Working tree changed during release preparation. Commit or stash changes; release cancelled safely.")
         return
+    if not resume and has_remote and repo.remote() and not repo.head_is_on_remote():
+        if yes:
+            warning("HEAD has not been pushed to origin. Push the branch first; release cancelled.")
+            return
+        if not confirm("HEAD belum ada di origin. Push branch dulu?"):
+            warning("Release cancelled. No changes were made.")
+            return
+        try:
+            with spinner("Pushing branch"):
+                repo.push()
+        except GitError as exc:
+            warning(f"Could not push branch: {exc} Release cancelled.")
+            return
     if not resume:
         if repo.tag_exists(target_version):
             warning(f"Tag {target_version} was created concurrently. No release tag was changed.")

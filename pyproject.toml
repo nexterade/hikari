@@ -3,10 +3,10 @@ requires = ["setuptools>=68"]
 build-backend = "setuptools.build_meta"
 
 [project]
-name = "hikari-lab"
-version = "2.2.2"
+name = "hikari-git"
+version = "3.0.0"
 license = {text = "MIT"}
-description = "HIKARI/.LAB v2 — modular, safety-first Git/GitHub workflow console"
+description = "HIKARI ./GIT — safety-first Git/GitHub workflow console"
 readme = "README.md"
 requires-python = ">=3.10"
 

@@ -5,6 +5,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 
 from .._version import get_version
+from ..core.info import project_info
 from ..core.porcelain import count_changes, parse_porcelain
 from ..core.repo import GitRepo
 
@@ -18,6 +19,7 @@ def status_json(repo, path: Path) -> dict:
         "sync": "no upstream", "last_commit": {"hash": "", "subject": ""},
         "timestamp": datetime.now(timezone.utc).isoformat(timespec="seconds").replace("+00:00", "Z"),
     }
+    result["info"] = project_info(repo)
     if not isinstance(repo, GitRepo):
         result["working_tree"] = "LOCAL"
         return result

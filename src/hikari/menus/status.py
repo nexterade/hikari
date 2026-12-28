@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 from ..core.history import read_actions
+from ..core.info import info_lines, project_info
 from ..core.repo import GitRepo
 from ..tracking import set_action_outcome
 from ..ui import section, spinner
@@ -73,7 +74,9 @@ def run(repo):
     with spinner("Reading project health and recent actions"):
         text = repo.status_text()
         history = "\n".join(recent_actions_lines(repo.root))
+        facts = "\n".join(info_lines(project_info(repo)))
     print(text)
+    print("\n" + facts)
     print("\n" + history)
     print("\nNote: history stores action labels/status only, not terminal output or credentials.")
     set_action_outcome("SUCCESS", "Read-only project status and recent action history displayed")

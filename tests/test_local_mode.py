@@ -92,7 +92,7 @@ def test_push_dirty_tree_can_commit_and_push(monkeypatch, tmp_path):
     subprocess.run(["git", "init", "--bare", str(remote)], check=True, capture_output=True, text=True)
     project = tmp_path / "project"
     project.mkdir()
-    subprocess.run(["git", "init"], cwd=project, check=True, capture_output=True, text=True)
+    subprocess.run(["git", "init", "-b", "master"], cwd=project, check=True, capture_output=True, text=True)
     subprocess.run(["git", "config", "user.email", "hikari@example.invalid"], cwd=project, check=True)
     subprocess.run(["git", "config", "user.name", "HIKARI Test"], cwd=project, check=True)
     (project / "README.md").write_text("before\n", encoding="utf-8")

@@ -4,7 +4,7 @@ from __future__ import annotations
 from ..core.repo import GitRepo
 from ..tracking import success, warning
 from ..ui import section, spinner
-from .base import Operation, ask_commit_message
+from .base import Operation, ask_commit_message, guard_secrets
 
 
 def push_interactive(repo: GitRepo) -> None:
@@ -43,6 +43,8 @@ def push_interactive(repo: GitRepo) -> None:
         warning("Unknown choice. Push cancelled.")
         return
 
+    if not guard_secrets(repo):
+        return
     message = ask_commit_message(repo)
     print(f"  Commit message: {message}")
     warning("This will stage all detected changes, create a local commit, and push it to the configured remote.")

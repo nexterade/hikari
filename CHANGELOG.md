@@ -1,5 +1,28 @@
 # Changelog
 
+## [3.0.0] - 2026-12-28
+
+### Diubah
+- Nama baru: **HIKARI ./GIT** (paket `hikari-git`; perintah `hikari` dan folder `~/.hikari` tetap).
+- `hikari release` tanpa `patch|minor|major` sekarang menampilkan menu, tidak otomatis menaikkan patch.
+- `sync --yes` tidak bertanya apa pun; pesan commit memakai saran otomatis.
+
+### Ditambahkan
+- Menu 13 **ACTIONS** (run, log gagal, re-run, cancel, jalankan workflow, unduh artifact) dan subperintah `hikari actions`.
+- Info proyek di dashboard, STATUS, dan `status --json`: status, update terakhir, file berubah, ukuran, rilis terbaru.
+- Deteksi file rahasia (nama dan isi) sebelum SYNC/PUSH.
+- `docs/SECURITY.md`.
+
+### Diperbaiki
+- `--attach` memeriksa file rahasia; `--yes` menolaknya.
+- Backup Rotator tidak lagi menghapus backup proyek lain.
+- FORCE SYNC membuat cadangan (ref + stash) dan menampilkan yang akan hilang.
+- SYNC mendorong commit yang tertunda, rebase bila tertinggal, batal aman bila konflik.
+- PUSH memasang upstream; detached HEAD ditolak; RELEASE tidak melewati HEAD yang belum di-push.
+- Deteksi versi tidak lagi mengambil angka sembarang dari README/CHANGELOG; `pyproject.toml` terbaca di Python 3.10.
+- `release notes --write`, lampiran bernama `app[1].zip`, `issue create`, `pr create --base`, Ctrl+C/EOF, completion, pemasangan kunci SSH di VPS.
+- CI menjalankan seluruh tes (pytest) dan preflight yang benar.
+
 ## [2.2.2] - 2026-12-11
 
 ### Ditambahkan

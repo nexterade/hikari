@@ -1,4 +1,4 @@
-"""Shared filesystem scanning policy for HIKARI/.LAB."""
+"""Shared filesystem scanning policy for HIKARI ./GIT."""
 
 SKIP_DIRS = {
     ".git", ".hg", ".svn", "node_modules", ".venv", "venv", "env",

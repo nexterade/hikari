@@ -28,8 +28,8 @@ def scan(args, repo, path):
 
 
 def pull(args, repo, path):
-    repo.pull()
-    success("Changes pulled from remote.")
+    result = repo.pull()
+    success("Repository is up to date." if "up to date" in result.lower() else result or "Changes pulled.")
 
 
 def push(args, repo, path):
@@ -58,11 +58,12 @@ def undo_redo_cmd(args, repo, path):
 
 def write_release_notes(path: Path, notes: str, version: str) -> Path:
     """Insert generated notes at the top of docs/CHANGELOG.md, refusing duplicates."""
-    changelog = path / "docs" / "CHANGELOG.md"
+    root_log = path / "CHANGELOG.md"
+    changelog = root_log if root_log.is_file() else path / "docs" / "CHANGELOG.md"
     changelog.parent.mkdir(parents=True, exist_ok=True)
     existing = changelog.read_text(encoding="utf-8") if changelog.exists() else "# Changelog\n"
     clean = version.lstrip("vV")
-    if re.search(rf"^##\s+v?{re.escape(clean)}(?:\s|$)", existing, re.M | re.I):
+    if re.search(rf"^##\s+\[?v?{re.escape(clean)}(?![\w.])", existing, re.M | re.I):
         raise ValueError(f"Changelog already contains ## v{clean}; refusing to duplicate it")
     insert_at = existing.find("\n## ")
     if insert_at < 0:
@@ -87,7 +88,7 @@ def release(args, repo, path):
             print(notes)
         return
     version = args.version
-    if version is None and not args.current and not args.custom:
+    if version is None and args.kind and not args.current and not args.custom:
         local_current, _ = repo.local_version()
         if local_current:
             version = next_version(local_current, args.kind)
@@ -182,26 +183,37 @@ GH_COMMANDS = {
            "merge": ["pr", "merge"], "close": ["pr", "close"]},
     "issue": {"list": ["issue", "list"], "view": ["issue", "view"], "create": ["issue", "create"],
               "close": ["issue", "close"]},
-    "actions": {"list": ["run", "list"], "view": ["run", "view"], "logs": ["run", "view", "--log"]},
+    "actions": {"list": ["run", "list"], "view": ["run", "view"], "logs": ["run", "view", "--log"],
+                "workflows": ["workflow", "list"], "run": ["workflow", "run"], "rerun": ["run", "rerun"],
+                "cancel": ["run", "cancel"], "download": ["run", "download"]},
 }
 
 
 def github(args, repo, path):
     from ..commands.github import gh
-    needs_number = args.action in {"view", "merge", "close", "logs"}
+    needs_number = args.action in {"view", "merge", "close", "logs", "rerun", "cancel", "download"}
+    if args.action == "run" and (not args.number or args.number.startswith("-")):
+        raise ValueError("Usage: hikari actions run <workflow name, file or id> [--ref BRANCH] [-f key=value]")
     if needs_number and (not args.number or not args.number.isdigit()):
         raise ValueError(f"{args.command} {args.action} requires a numeric number")
-    if args.action == "create" and not args.body and not args.fill:
+    if args.action == "create" and args.command == "issue":
+        if args.fill or not (args.title and args.body):
+            raise ValueError("issue create requires --title and --body")
+    elif args.action == "create" and not args.body and not args.fill:
         raise ValueError(f"{args.command} create requires --body or --fill in non-interactive mode")
     try:
         cmd = GH_COMMANDS[args.command][args.action][:]
     except KeyError:
         raise ValueError(f"{args.command} does not support '{args.action}'") from None
-    if needs_number:
+    if needs_number or args.action == "run":
         cmd.append(args.number)
+    if args.action == "run":
+        cmd += ["--ref", args.ref] if args.ref else []
+        for pair in args.field:
+            cmd += ["--raw-field", pair]
     if args.title:
         cmd += ["--title", args.title]
-    if args.command == "pr" and args.action == "create":
+    if args.command == "pr" and args.action == "create" and args.base:
         cmd += ["--base", args.base]
     if args.body:
         cmd += ["--body", args.body]
@@ -209,7 +221,7 @@ def github(args, repo, path):
         cmd.append("--fill")
     if args.action == "merge" and args.squash:
         cmd.append("--squash")
-    print(gh(cmd, path, confirm=args.action in {"merge", "close"}))
+    print(gh(cmd, path, confirm=args.action in {"merge", "close", "run", "rerun", "cancel"}))
 
 
 def plugins(args, repo, path):

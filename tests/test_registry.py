@@ -3,17 +3,17 @@ from hikari.snapshot import dashboard_snapshot
 
 
 def test_twelve_operations_in_order():
-    assert [op.key for op in OPERATIONS] == [str(i) for i in range(1, 13)]
+    assert [op.key for op in OPERATIONS] == [str(i) for i in range(1, 14)]
     assert [op.label for op in OPERATIONS] == [
         "STATUS", "SCAN", "PULL", "PUSH", "SYNC", "RELEASE", "REPOSITORY", ".GITIGNORE", "MANAGE",
-        "GIT GUIDE", "TROUBLESHOOT", "MISC"]
+        "GIT GUIDE", "TROUBLESHOOT", "MISC", "ACTIONS"]
 
 
 def test_gating_flags_match_the_documented_behavior():
     needs_git = {op.key for op in OPERATIONS if op.needs_git}
     needs_remote = {op.key for op in OPERATIONS if op.needs_remote}
-    assert needs_git == {"3", "4", "5", "6", "9"}
-    assert needs_remote == {"3", "4"}
+    assert needs_git == {"3", "4", "5", "6", "9", "13"}
+    assert needs_remote == {"3", "4", "13"}
     assert "11" not in needs_git  # local TROUBLESHOOT is a documented feature
 
 
@@ -26,7 +26,7 @@ def test_every_operation_is_complete():
 
 def test_snapshot_for_local_project(local_project):
     snap = dashboard_snapshot(local_project)
-    assert set(snap) == {"version", "files", "next_step"}
+    assert set(snap) == {"version", "files", "next_step", "last_update", "size"}
 
 
 def test_snapshot_for_clean_repo(repo):

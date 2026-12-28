@@ -28,8 +28,9 @@ def check_environment(target: Path | str = ".") -> list[tuple[bool, str, str]]:
     writable = target.is_dir() and os.access(target, os.W_OK)
     checks.append((writable, str(target), "target must exist and be writable" if not writable else ""))
     home = hikari_home(); backups = home / "backups"
-    try: backups.mkdir(parents=True, exist_ok=True); backup_ok, backup_note = True, ""
-    except OSError: backup_ok, backup_note = False, "cannot create backup folder"
+    probe = next(p for p in (backups, *backups.parents) if p.exists())  # read-only: never creates it
+    backup_ok = os.access(probe, os.W_OK)
+    backup_note = "" if backup_ok else "cannot create backup folder"
     checks.append((backup_ok, str(backups), backup_note))
     config = home / "config.toml"; checks.append((True, str(config), "default (not created)" if not config.exists() else ""))
     pkg = Path(__file__).resolve().parents[1]

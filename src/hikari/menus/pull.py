@@ -12,7 +12,7 @@ def run(repo):
           "this is different from a Pull Request (a proposal for review).")
     with spinner("Pulling latest remote state"):
         result = repo.pull()
-    success(result or "Repository is up to date.")
+    success("Repository is up to date." if not result or "up to date" in result.lower() else result)
     return repo
 
 

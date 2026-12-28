@@ -1,15 +1,26 @@
 """[4] BACKUP ROTATOR: ZIP backup with retention rotation."""
 from __future__ import annotations
 
+import re
 import shutil
 import zipfile
 from datetime import datetime
 from pathlib import Path
 
-from ...core.home import hikari_home
+from ...core.home import hikari_home, project_key
 from ...tracking import error, success, warning
 from ...ui import spinner
 from ._util import fmt_size, header, walk_files
+
+
+def _archives(folder: Path, name: str, key: str, legacy: bool = False) -> list[Path]:
+    """This project's backups, newest first. Older un-keyed names are restorable, never rotated."""
+    if not folder.is_dir():
+        return []
+    keys = f"(?:{key}-)?" if legacy else f"{key}-"
+    pattern = re.compile(re.escape(name) + "-" + keys + r"\d{8}-\d{6}\.zip")
+    found = [p for p in folder.iterdir() if pattern.fullmatch(p.name)]
+    return sorted(found, key=lambda p: p.stat().st_mtime, reverse=True)
 
 
 def backup_rotator(root: Path) -> None:
@@ -26,8 +37,9 @@ def backup_rotator(root: Path) -> None:
     raw = input(f"  Backup directory [{default_dir}]: ").strip()
     backup_dir = Path(raw).expanduser().resolve() if raw else default_dir
 
+    key = project_key(root.resolve(), 8)
     if action == "2":
-        archives = sorted(backup_dir.glob(f"{root.name}-*.zip"), key=lambda p: p.stat().st_mtime, reverse=True) if backup_dir.is_dir() else []
+        archives = _archives(backup_dir, root.name, key, legacy=True)
         if not archives:
             warning(f"No {root.name}-*.zip backups found in {backup_dir}")
             return
@@ -92,12 +104,14 @@ def backup_rotator(root: Path) -> None:
         keep = 5
     backup_dir.mkdir(parents=True, exist_ok=True)
     stamp = datetime.now().strftime("%Y%m%d-%H%M%S")
-    target = backup_dir / f"{root.name}-{stamp}.zip"
+    target = backup_dir / f"{root.name}-{key}-{stamp}.zip"
     with spinner("Creating project backup"):
         with zipfile.ZipFile(target, "w", zipfile.ZIP_DEFLATED) as z:
             for p in walk_files(root):
+                if backup_dir.resolve() in p.parents:
+                    continue  # never pack older backups into the new one
                 z.write(p, p.relative_to(root))
-    archives = sorted(backup_dir.glob(f"{root.name}-*.zip"), key=lambda p: p.stat().st_mtime, reverse=True)
+    archives = _archives(backup_dir, root.name, key)
     for old in archives[keep:]:
         old.unlink(missing_ok=True)
     success(f"Backup created: {target}")

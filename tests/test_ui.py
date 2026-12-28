@@ -15,7 +15,7 @@ def lines(capsys):
 def test_banner_matches_hikari_clash_style(capsys):
     ui.banner("2.0.0")
     out = lines(capsys)
-    assert out[1] == "[] H I K A R I /.LAB // LOCAL WORKSPACE"
+    assert out[1] == "▸_ H I K A R I ./GIT // LOCAL WORKSPACE"
     assert out[2].startswith("v2.0.0 · 光 · OFFLINE-FIRST")
     assert set(out[3]) == {"─"}
 
@@ -80,13 +80,13 @@ def make_menu(feed, answers, is_git=True, has_remote=True, snapshot=None):
                    version="2.0.0")
 
 
-def test_dashboard_lists_twelve_contiguous_operations(feed, capsys):
+def test_dashboard_lists_thirteen_contiguous_operations(feed, capsys):
     assert make_menu(feed, ["0"]) == "0"
     out = capsys.readouterr().out
     keys = [int(k) for k in re.findall(r"▸\s+(\d+)\s{2}[A-Z.]", out)]
-    assert sorted(k for k in keys if k) == list(range(1, 13))
+    assert sorted(k for k in keys if k) == list(range(1, 14))
     for label in ("STATUS", "SCAN", "PULL", "PUSH", "SYNC", "RELEASE", "REPOSITORY", ".GITIGNORE",
-                  "MANAGE", "GIT GUIDE", "TROUBLESHOOT", "MISC"):
+                  "MANAGE", "GIT GUIDE", "TROUBLESHOOT", "MISC", "ACTIONS"):
         assert label in out
     assert "EXIT HIKARI" in out
 
@@ -104,7 +104,7 @@ def test_dashboard_exit_aliases(feed, quit_key):
 
 def test_dashboard_rejects_unknown_choice_then_continues(feed, capsys):
     assert make_menu(feed, ["99", "", "2"]) == "2"
-    assert "Choose an operation from 1–12" in capsys.readouterr().out
+    assert "Choose an operation from 1–13" in capsys.readouterr().out
 
 
 def test_git_only_operations_are_gated_in_local_mode(feed, capsys):

@@ -1,4 +1,4 @@
-"""The 12-operation dashboard: status panel, operation list, input loop and gating."""
+"""The 13-operation dashboard: status panel, operation list, input loop and gating."""
 from __future__ import annotations
 
 import re
@@ -63,15 +63,21 @@ def _print_summary(is_git: bool, snapshot: dict, width: int) -> None:
     _print_section("DASHBOARD")
     _field("mode", "git" if is_git else "local", width, OCEAN_BLUE if is_git else GRAY_VALUE)
     if is_git:
-        wt = snapshot.get("working_tree", "not inspected")
-        _field("working_tree", wt, width, OCEAN_BLUE if wt.upper() == "DIRTY" else GRAY_VALUE)
+        wt = snapshot.get("status") or snapshot.get("working_tree", "not inspected")
+        _field("status" if snapshot.get("status") else "working_tree", wt, width, GRAY_VALUE if wt.upper() == "CLEAN" else OCEAN_BLUE)
         changes = _simplify_changes(snapshot.get("changes", "not inspected"))
         _field("changes", changes, width, _changes_color(changes))
         _field("sync", snapshot.get("sync", "not checked"), width, GRAY_VALUE)
         _field("last_commit", snapshot.get("last_commit", "not inspected"), width)
+        for key, label in (("last_update", "last_update"), ("size", "size"), ("release", "latest_release")):
+            if snapshot.get(key):
+                _field(label, snapshot[key], width)
     else:
         _field("version", snapshot.get("version", "not detected"), width)
         _field("files", snapshot.get("files", "use SCAN for inventory"), width)
+        for key in ("last_update", "size"):
+            if snapshot.get(key):
+                _field(key, snapshot[key], width)
         _field("safety", "local-only; nothing is uploaded automatically", width)
     if snapshot.get("next_step"):
         _field("next", snapshot["next_step"], width, OCEAN_BOLD)
