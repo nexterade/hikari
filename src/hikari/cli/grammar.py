@@ -10,7 +10,7 @@ from .._version import get_version
 COMMANDS = frozenset({
     "status", "scan", "pull", "push", "sync", "force-sync", "release", "release-manager", "undo-redo",
     "action-status", "doctor", "completion", "init", "watch", "notes", "time", "diff", "conflict", "repos",
-    "pr", "issue", "actions", "plugins",
+    "pr", "issue", "actions", "plugins", "gui",
 })
 # Commands that need an existing Git repository.
 GIT_ONLY = frozenset({
@@ -93,4 +93,7 @@ def build_parser() -> argparse.ArgumentParser:
     plugins = sub.add_parser("plugins", help="list locally installed HIKARI plugins")
     plugins.add_argument("action", choices=("list", "info", "reload"), nargs="?", default="list")
     plugins.add_argument("name", nargs="?")
+    gui = sub.add_parser("gui", help="local terminal-style web console (files, editor, buttons)")
+    gui.add_argument("--port", type=int, default=8737, help="0 picks a free port")
+    gui.add_argument("--stop-on-stdin-close", action="store_true", help=argparse.SUPPRESS)
     return p

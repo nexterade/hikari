@@ -1,5 +1,14 @@
 # Changelog
 
+## [3.1.0] - 2026-12-28
+
+### Ditambahkan
+- `hikari gui`: tampilan web bertema terminal (green/amber/lime/ocean) di `127.0.0.1` dengan token per sesi: pilih folder proyek, file manager + viewer/editor, tombol perintah Git/GitHub, tombol custom, dan akses root opsional.
+- APK Android **HikariGit** (`android/`, workflow **apk**): membungkus `hikari gui` memakai python/git/gh milik Termux lewat root.
+
+### Catatan
+- APK belum diuji di HP sungguhan.
+
 ## [3.0.0] - 2026-12-28
 
 ### Diubah

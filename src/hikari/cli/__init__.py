@@ -45,6 +45,10 @@ def main(argv: list[str] | None = None) -> None:
             from ..commands.completion import render
             print(render(args.shell), end="")
             return
+        if args.command == "gui":
+            from ..gui.server import serve
+            serve(path, args.port, args.stop_on_stdin_close)
+            return
         if args.command == "init":
             from ..commands.init import create_project
             print(f"Created project: {create_project(args.name, args.template, args.git)}")

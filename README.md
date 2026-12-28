@@ -24,6 +24,16 @@ hikari ~/proyek   # atau tentukan folder
 hikari status --json
 ```
 
+## GUI & APK
+
+```bash
+hikari gui            # buka alamat yang dicetak di browser HP
+```
+
+Server hanya mendengarkan `127.0.0.1` dan memakai token baru tiap dijalankan. Tombol custom menjalankan perintah shell
+yang kamu simpan sendiri, jadi perlakukan alamat bertoken itu seperti password. Aplikasi Android ada di
+[android/README.md](android/README.md).
+
 ## 13 menu
 
 | # | Menu | Fungsi |

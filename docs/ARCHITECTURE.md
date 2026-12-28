@@ -5,7 +5,8 @@ src/hikari/
   core/        model & logika tanpa UI: repo.py (GitRepo), local.py (LocalProject), release.py,
                commit_message.py, history.py, versioning.py, porcelain.py, fsutil.py, gitignore.py ...
   ui/          theme.py (satu palet), term.py, header.py (banner), dashboard.py, messages.py, prompts.py
-  menus/       base.py (Operation) + satu modul/paket per menu; __init__.py = registri 12 menu
+  menus/       base.py (Operation) + satu modul/paket per menu; __init__.py = registri 13 menu
+  gui/         server loopback + API + file manager; web/ = tampilan. APK (android/) hanya membungkusnya
   cli/         grammar.py (argparse), handlers.py (satu fungsi per subperintah), statusjson.py
   commands/    modul subperintah kecil (notes, time, diff, repos, github, doctor ...)
   tracking.py  success/warning/error yang sekaligus mencatat hasil aksi dashboard

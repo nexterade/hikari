@@ -1,6 +1,7 @@
 """Resolve HIKARI version without allowing stale installed metadata to override a checkout."""
 from importlib.metadata import PackageNotFoundError, version as metadata_version
 from pathlib import Path
+import pkgutil
 import re
 
 
@@ -17,6 +18,14 @@ def get_version() -> str:
         if _valid_version(source_version):
             return source_version
     except OSError:
+        pass
+
+    # Inside the Android app the package is imported straight from the APK, which carries its own copy.
+    try:
+        bundled = pkgutil.get_data(__package__, "BUILD_VERSION") if __package__ else None
+        if bundled and _valid_version(bundled.decode("utf-8")):
+            return bundled.decode("utf-8").strip()
+    except (OSError, ValueError):
         pass
 
     # Installed-wheel fallback: VERSION may not be present outside a source checkout.

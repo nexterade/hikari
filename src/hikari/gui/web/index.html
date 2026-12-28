@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>HIKARI ./GIT</title>
+<link rel="stylesheet" href="/style.css">
+</head>
+<body>
+<header>
+  <div class="brand"><b>▸_</b> HIKARI <span>./GIT</span></div>
+  <select id="theme" aria-label="Theme">
+    <option value="green">green</option><option value="amber">amber</option>
+    <option value="lime">lime</option><option value="ocean">ocean</option>
+  </select>
+</header>
+<div id="where" class="where"></div>
+<main>
+  <section id="home">
+    <h2># project</h2><div id="info" class="box"></div>
+    <h2># changes</h2><div id="changes" class="box list"></div>
+    <h2># folders</h2><div id="projects" class="box list"></div>
+  </section>
+  <section id="files" hidden>
+    <div class="row">
+      <button data-fs="up">..</button><button data-fs="use">use as project</button>
+      <button data-fs="newfile">+file</button><button data-fs="mkdir">+dir</button>
+      <label class="chk"><input type="checkbox" id="root"> # root</label>
+    </div>
+    <input id="filter" placeholder="filter names…">
+    <div id="cwd" class="dim"></div><div id="list" class="box list"></div>
+  </section>
+  <section id="editor" hidden>
+    <div class="row"><button id="save">save</button><button id="find">find</button><button id="close">close</button></div>
+    <div id="filename" class="dim"></div>
+    <div class="edit"><pre id="nums"></pre><textarea id="text" spellcheck="false" autocapitalize="off" autocomplete="off" wrap="off"></textarea></div>
+  </section>
+  <section id="git" hidden>
+    <h2># daily</h2>
+    <div class="grid" id="daily"></div>
+    <h2># inspect</h2>
+    <div class="grid" id="inspect"></div>
+    <h2># careful</h2>
+    <div class="grid" id="careful"></div>
+    <h2># my buttons</h2>
+    <div class="grid" id="mine"></div>
+    <div class="row"><button id="addbtn">+ button</button><button id="delbtn">− button</button></div>
+  </section>
+  <section id="actions" hidden>
+    <div class="row"><button id="reload">reload</button></div>
+    <h2># workflows</h2><div id="workflows" class="box list"></div>
+    <h2># runs</h2><div id="runs" class="box list"></div>
+  </section>
+</main>
+<div id="console"><div class="row"><span class="dim">output</span><button id="hide">hide</button></div><pre id="out"></pre></div>
+<nav>
+  <button data-tab="home">home</button><button data-tab="files">files</button>
+  <button data-tab="git">git</button><button data-tab="actions">actions</button>
+</nav>
+<dialog id="ask"><form method="dialog"><p id="question"></p><input id="answer">
+  <div class="row"><button value="ok">ok</button><button value="no">cancel</button></div></form></dialog>
+<script src="/app.js"></script>
+</body>
+</html>
