@@ -13,14 +13,20 @@ from ..core.home import hikari_home
 MAX_TEXT = 1_000_000
 
 
-def _su() -> str:
-    return os.environ.get("HIKARI_SU", "su")
+def _su() -> list[str]:
+    """``su``, in the global mount namespace when it supports ``-M`` (else other apps' data is hidden)."""
+    program = os.environ.get("HIKARI_SU") or shutil.which("su") or "/system/bin/su"
+    try:
+        probe = subprocess.run([program, "-M", "-c", "true"], capture_output=True, timeout=20)
+    except (OSError, subprocess.TimeoutExpired):
+        return [program]
+    return [program, "-M"] if probe.returncode == 0 else [program]
 
 
 def as_root(script: str, data: bytes | None = None) -> bytes:
     """Run a small shell script as root. Callers must shlex.quote every path."""
     try:
-        proc = subprocess.run([_su(), "-c", script], input=data, capture_output=True, timeout=20)
+        proc = subprocess.run([*_su(), "-c", script], input=data, capture_output=True, timeout=20)
     except FileNotFoundError:
         raise ValueError("su not found: this device has no root access.") from None
     except subprocess.TimeoutExpired:

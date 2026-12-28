@@ -1,5 +1,11 @@
 # Changelog
 
+## [3.1.1] - 2026-12-28
+
+### Diperbaiki
+- APK: root tidak terdeteksi karena folder Termux tersembunyi di mount namespace app. `su` kini dipanggil dengan `-M`, dan pesan gagal menampilkan jawaban asli `su`.
+- GUI `# root`: memakai `su -M` bila didukung, dan mencari `/system/bin/su` bila `su` tidak ada di PATH.
+
 ## [3.1.0] - 2026-12-28
 
 ### Ditambahkan

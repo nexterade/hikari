@@ -19,6 +19,11 @@ import android.widget.TextView;
 import java.io.BufferedReader;
 import java.io.IOException;
 import java.io.InputStreamReader;
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.List;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 
 /**
  * Shell around "hikari gui". The engine runs with Termux's python/git/gh, started through su as the
@@ -54,13 +59,28 @@ public class MainActivity extends Activity {
     private void launch() {
         final StringBuilder log = new StringBuilder();
         try {
-            String uid = firstLine("su", "-c", "stat -c %u " + TERMUX + "/home");
-            if (uid == null || !uid.matches("\\d+")) {
-                fail("Root denied or Termux not installed.\n\n1. Install Termux.\n2. In SukiSU, allow root for HikariGit.");
+            // -M: global mount namespace. An app's own namespace hides other apps' /data/data (Termux).
+            String uid = null;
+            String flag = null;
+            String said = "";
+            for (String option : new String[] {"-M", null}) {
+                String reply = output(su(option, "-c", "id -u; stat -c %u " + TERMUX + "/home"));
+                Matcher found = Pattern.compile("(?m)^0\\s*\\n(\\d+)\\s*$").matcher(reply);
+                if (found.find()) {
+                    uid = found.group(1);
+                    flag = option;
+                    break;
+                }
+                said += "su " + (option == null ? "" : option) + ": " + reply + "\n";
+            }
+            if (uid == null) {
+                fail("Root OK but Termux is not reachable, or root was denied.\n\n"
+                        + "1. In SukiSU, allow root for HikariGit.\n"
+                        + "2. Still failing: App Profile > Custom > Mount namespace: Global.\n\n" + said);
                 return;
             }
             // 3003 = inet and 9997 = everybody: without inet, git and gh cannot reach the network.
-            engine = new ProcessBuilder("su", "-g", uid, "-G", "3003", "-G", "9997", "-c", command(), uid)
+            engine = new ProcessBuilder(su(flag, "-g", uid, "-G", "3003", "-G", "9997", "-c", command(), uid))
                     .redirectErrorStream(true).start();
             BufferedReader out = new BufferedReader(new InputStreamReader(engine.getInputStream(), "UTF-8"));
             String line;
@@ -77,7 +97,8 @@ public class MainActivity extends Activity {
                 fail("The engine stopped.\n\nIn Termux run: pkg install python git gh\n\n" + log);
             }
         } catch (IOException error) {
-            fail("Cannot run su: " + error.getMessage() + "\n\nUse 'connect manually' instead.");
+            fail("Cannot run su: " + error.getMessage()
+                    + "\n\nAllow root for HikariGit in SukiSU, then retry. Or use 'connect manually'.");
         }
     }
 
@@ -92,12 +113,26 @@ public class MainActivity extends Activity {
                 + " cd $HOME && exec $PREFIX/bin/python -m hikari gui --stop-on-stdin-close";
     }
 
-    private static String firstLine(String... argv) throws IOException {
+    private static List<String> su(String option, String... rest) {
+        List<String> argv = new ArrayList<String>();
+        argv.add("su");
+        if (option != null) {
+            argv.add(option);
+        }
+        argv.addAll(Arrays.asList(rest));
+        return argv;
+    }
+
+    private static String output(List<String> argv) throws IOException {
         Process process = new ProcessBuilder(argv).redirectErrorStream(true).start();
         BufferedReader out = new BufferedReader(new InputStreamReader(process.getInputStream(), "UTF-8"));
-        String line = out.readLine();
+        StringBuilder all = new StringBuilder();
+        String line;
+        while ((line = out.readLine()) != null && all.length() < 2000) {
+            all.append(line.trim()).append('\n');
+        }
         process.destroy();
-        return line == null ? null : line.trim();
+        return all.toString();
     }
 
     private static boolean isLocal(Uri uri) {
