@@ -1,5 +1,13 @@
 # Changelog
 
+## [3.2.0] - 2026-12-28
+
+### Ditambahkan
+- Getaran saat tombol ditekan (GUI dan APK), bisa diatur: off / on / strong.
+
+### Diperbaiki
+- APK: engine berhenti dengan `unrecognized arguments: <uid>` di SukiSU/KernelSU. User `su` kini ditulis sebelum `-c`.
+
 ## [3.1.1] - 2026-12-28
 
 ### Diperbaiki

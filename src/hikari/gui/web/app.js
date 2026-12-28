@@ -210,5 +210,17 @@ $("theme").onchange = () => { document.documentElement.dataset.theme = $("theme"
 document.documentElement.dataset.theme = $("theme").value;
 window.addEventListener("beforeunload", (event) => { if (dirty) event.preventDefault(); });
 
+function buzz() {  // the app vibrates natively; a plain browser uses navigator.vibrate
+  const ms = Number($("vib").value);
+  if (!ms) return;
+  try {
+    if (window.hikariHaptics) window.hikariHaptics.pulse(ms);
+    else if (navigator.vibrate) navigator.vibrate(ms);
+  } catch (error) { /* no vibrator */ }
+}
+$("vib").value = localStorage.getItem("hk.vib") || "25";
+$("vib").onchange = () => { localStorage.setItem("hk.vib", $("vib").value); buzz(); };
+document.addEventListener("click", (event) => { if (event.target.closest("button, input[type=checkbox]")) buzz(); }, true);
+
 show("home");
 guard(async () => { await refresh(); buttons = (await api("/api/buttons")).buttons; drawButtons(); })();

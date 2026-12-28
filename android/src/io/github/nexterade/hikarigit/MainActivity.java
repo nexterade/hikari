@@ -7,7 +7,9 @@ import android.graphics.Color;
 import android.graphics.Typeface;
 import android.net.Uri;
 import android.os.Bundle;
+import android.os.Vibrator;
 import android.view.View;
+import android.webkit.JavascriptInterface;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
 import android.widget.Button;
@@ -80,7 +82,8 @@ public class MainActivity extends Activity {
                 return;
             }
             // 3003 = inet and 9997 = everybody: without inet, git and gh cannot reach the network.
-            engine = new ProcessBuilder(su(flag, "-g", uid, "-G", "3003", "-G", "9997", "-c", command(), uid))
+            // The user goes BEFORE -c: KernelSU/SukiSU joins everything after -c into the command.
+            engine = new ProcessBuilder(su(flag, "-g", uid, "-G", "3003", "-G", "9997", uid, "-c", command()))
                     .redirectErrorStream(true).start();
             BufferedReader out = new BufferedReader(new InputStreamReader(engine.getInputStream(), "UTF-8"));
             String line;
@@ -148,6 +151,7 @@ public class MainActivity extends Activity {
                 web.getSettings().setJavaScriptEnabled(true);
                 web.getSettings().setDomStorageEnabled(true);
                 web.getSettings().setAllowFileAccess(false);
+                web.addJavascriptInterface(new Haptics(), "hikariHaptics");
                 web.setWebViewClient(new WebViewClient() {
                     @Override
                     public boolean shouldOverrideUrlLoading(WebView view, String url) {
@@ -169,12 +173,34 @@ public class MainActivity extends Activity {
         });
     }
 
-    private Button button(String label, View.OnClickListener action) {
+    private Button button(String label, final View.OnClickListener action) {
         Button item = new Button(this);
         item.setText(label);
         item.setTextColor(GREEN);
-        item.setOnClickListener(action);
+        item.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                vibrate(25);
+                action.onClick(v);
+            }
+        });
         return item;
+    }
+
+    /** WebView's navigator.vibrate is unreliable, so the page asks the app. */
+    private class Haptics {
+        @JavascriptInterface
+        public void pulse(int ms) {
+            vibrate(ms);
+        }
+    }
+
+    @SuppressWarnings("deprecation")
+    private void vibrate(int ms) {
+        Vibrator vibrator = (Vibrator) getSystemService(VIBRATOR_SERVICE);
+        if (vibrator != null && vibrator.hasVibrator() && ms > 0) {
+            vibrator.vibrate(Math.min(ms, 80));
+        }
     }
 
     private void showMessage(String text, boolean withButtons) {
