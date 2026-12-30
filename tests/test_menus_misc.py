@@ -42,14 +42,14 @@ def test_hasher_verifies_expected_digest(project, feed, capsys):
 
 
 def test_ghost_grep_finds_matches_outside_skipped_dirs(project, feed, capsys):
-    feed(["needle", "n", ""])
+    feed(["needle", "n", "", "-"])
     grep.ghost_grep(project)
     out = capsys.readouterr().out
     assert "app.py" in out and "skip.py" not in out
 
 
 def test_ghost_grep_regex_mode_and_empty_pattern(project, feed, capsys):
-    feed(["n.edle", "y", ""])
+    feed(["n.edle", "y", "", "-"])
     grep.ghost_grep(project)
     assert "app.py" in capsys.readouterr().out
     feed([""])

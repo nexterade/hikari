@@ -8,6 +8,7 @@ from .core.repo import GitRepo
 from .menus import BY_KEY, OPERATIONS
 from .snapshot import dashboard_snapshot
 from .tracking import ACTIVE_ACTION_RESULT, PENDING_DETAIL, error, set_action_outcome, warning
+from .trust import ensure_trusted
 from .ui import banner, clear_screen, footer, menu, pause
 
 
@@ -56,6 +57,8 @@ def run_wizard(repo) -> None:
     clear_screen()
     banner(version)
     while True:
+        if isinstance(repo, GitRepo) and not ensure_trusted(repo):
+            return
         choice = menu(
             OPERATIONS,
             is_git=isinstance(repo, GitRepo),

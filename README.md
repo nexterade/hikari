@@ -44,13 +44,13 @@ yang kamu simpan sendiri, jadi perlakukan alamat bertoken itu seperti password. 
 | 4 | PUSH | publikasi commit, atau commit+push eksplisit |
 | 5 | SYNC | sinkron terpandu / FORCE SYNC (risiko tinggi) |
 | 6 | RELEASE | buat rilis, kelola tag & GitHub Release |
-| 7 | REPOSITORY | init Git lokal, buat/hubungkan GitHub |
+| 7 | REPOSITORY | init Git lokal, buat/hubungkan GitHub, GitHub About (description & topics) |
 | 8 | .GITIGNORE | lihat, validasi, buat, ganti (tidak pernah diam-diam) |
 | 9 | MANAGE | UNDO/REDO, HISTORY/LOG |
 | 10 | GIT GUIDE | penjelasan Git/GitHub |
 | 11 | TROUBLESHOOT | diagnosis read-only (juga untuk folder lokal) |
-| 12 | MISC | tree, grep, hash, backup, sync folder, rclone, HIKARI ./SSH |
-| 13 | ACTIONS | GitHub Actions: daftar run, log gagal, re-run, cancel, jalankan workflow, unduh artifact |
+| 12 | ACTIONS | GitHub Actions: daftar run, log gagal, re-run, cancel, jalankan workflow, unduh artifact |
+| 13 | MISC | tree, grep, hash, backup, sync folder, rclone, HIKARI ./SSH |
 
 Butuh `gh` yang sudah login untuk ACTIONS dan info rilis GitHub. Set `HIKARI_OFFLINE=1` agar dashboard tidak
 menghubungi GitHub sama sekali.
@@ -64,7 +64,12 @@ hikari actions download 123456789
 Pindah dari versi lama: `pip uninstall hikari-lab` lalu `pip install .` (perintah tetap `hikari`, data tetap di `~/.hikari`).
 
 Subperintah CLI: `status scan pull push sync force-sync release release-manager undo-redo action-status doctor
-completion init watch notes time diff conflict repos pr issue actions plugins`.
+completion init watch notes time diff conflict repos pr issue actions plugins about gui`.
+
+## GitHub About
+
+`hikari about` proposes the repository description and topics from this project's manifests, README, docs and source
+files. Review the checklist and the before/after report; nothing changes on GitHub until you confirm. Requires `gh auth login`.
 
 ## Struktur kode
 

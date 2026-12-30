@@ -26,12 +26,12 @@ class RepositoryProfileTests(unittest.TestCase):
         self.assertIn("backup", result["topics"])
         self.assertIn("no network/AI", result["source"])
 
-    def test_fallback_description_and_topic(self):
+    def test_undocumented_project_gets_no_template_text(self):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
             result = generate_repository_profile(root)
-        self.assertEqual(result["description"], f"Tools and workflow utilities for {root.name}.")
-        self.assertEqual(result["topics"], ["developer-tools"])
+        self.assertEqual(result["description"], "")
+        self.assertEqual(result["topics"], [])
 
     def test_menu_11_applies_generated_profile_without_pushing(self):
         with tempfile.TemporaryDirectory() as tmp:
@@ -43,9 +43,9 @@ class RepositoryProfileTests(unittest.TestCase):
             import subprocess
             subprocess.run(["git", "init", str(root)], check=True, capture_output=True)
             repo = GitRepo(root)
-            answers = iter(["1", "sample-tool", "2", "", ""])
+            answers = iter(["1", "sample-tool", "2", "", ""])  # ..., description, topics
             with patch("builtins.input", side_effect=lambda *a, **k: next(answers)), \
-                 patch("hikari.menus.repository.github.confirm", side_effect=[True, True, True]), \
+                 patch("hikari.menus.repository.github.confirm", side_effect=[True, True]), \
                  patch.object(repo, "run_gh", side_effect=["https://github.com/example/sample-tool", "", "", "", ""]) as run_gh:
                 github_repo_menu(repo)
             create_call = run_gh.call_args_list[0].args

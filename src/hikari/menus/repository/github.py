@@ -4,10 +4,10 @@ from __future__ import annotations
 import re
 
 from ...core.errors import GitError
-from ...core.profile import generate_repository_profile
 from ...core.repo import GitRepo
 from ...tracking import error, set_action_outcome, success, warning
-from ...ui import ask_choice, confirm, section, spinner
+from ...ui import ask_choice, confirm, spinner
+from .about import propose
 
 
 def github_repo_menu(repo) -> None:
@@ -58,22 +58,11 @@ def github_repo_menu(repo) -> None:
             warning("Cancelled. Choose visibility explicitly; no changes were made.")
             return
         public_flag = "--public" if visibility == "2" else "--private"
-        profile = None
-        if confirm("Generate About description and Topics from local project files?"):
-            profile = generate_repository_profile(repo.root)
-            section("Repository Profile Generator — preview")
-            print(f"  Source: {profile['source']}")
-            print(f"  About:  {profile['description']}")
-            print(f"  Topics: {', '.join(profile['topics'])}")
-            print("  These suggestions are deterministic; no AI service or network lookup is used.")
-            if confirm("Use this profile? You can edit the About text now."):
-                edited = input("  About description [ENTER keeps suggestion]: ").strip()
-                if edited:
-                    profile["description"] = edited[:300]
-            else:
-                profile = None
+        about = None
+        if confirm("Suggest About description and Topics from this project's docs?"):
+            about = propose(repo, ("", []))
         print("\n  Plan: create GitHub repository and configure origin.")
-        if profile:
+        if about:
             print("  Repository About will be set during creation; Topics will be applied afterward.")
         print("  Project files will NOT be pushed by this operation.")
         if not confirm("Continue? This creates a repository on GitHub."):
@@ -81,19 +70,18 @@ def github_repo_menu(repo) -> None:
             return
         try:
             args = ["repo", "create", name, public_flag, "--source", str(repo.root), "--remote", "origin"]
-            if profile:
-                args.extend(["--description", str(profile["description"])])
+            if about and about[0]:
+                args.extend(["--description", about[0]])
             with spinner("Creating GitHub repository"):
                 result = repo.run_gh(*args)
             success(result or "GitHub repository created and origin configured.")
-            if profile:
+            if about and about[1]:
                 try:
-                    for topic in profile["topics"]:
-                        repo.run_gh("repo", "edit", "--add-topic", str(topic))
+                    repo.run_gh("repo", "edit", "--add-topic", ",".join(about[1]))
                     success("Repository About and Topics applied to GitHub.")
                 except GitError as exc:
-                    warning(f"Repository created, but some Topics could not be applied: {exc}")
-                    warning("You can add them later in GitHub repository Settings.")
+                    warning(f"Repository created, but the Topics could not be applied: {exc}")
+                    warning("Retry later with [7] REPOSITORY → [3] GitHub About.")
             success("No project commits or files were pushed by HIKARI.")
         except GitError as exc:
             error(f"GitHub repository creation failed: {exc}")

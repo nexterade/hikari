@@ -1,4 +1,4 @@
-"""[12] MISC: local utilities (tree, grep, hashing, backups, folder sync, rclone, SSH manager)."""
+"""[13] MISC: local utilities (tree, grep, hashing, backups, folder sync, rclone, SSH manager)."""
 from __future__ import annotations
 
 from pathlib import Path
@@ -55,5 +55,5 @@ def run(repo):
     return repo
 
 
-OPERATION = Operation("12", "MISC", "Local utilities", "MISCELLANEOUS", run,
+OPERATION = Operation("13", "MISC", "Local utilities", "MISCELLANEOUS", run,
                       silent_summary="Utility menu returned; no terminal result was reported")

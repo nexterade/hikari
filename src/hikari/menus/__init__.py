@@ -6,7 +6,7 @@ from .base import Operation
 
 OPERATIONS: tuple[Operation, ...] = tuple(
     module.OPERATION
-    for module in (status, scan, pull, push, sync, release, repository, gitignore, manage, guide, troubleshoot, misc, actions)
+    for module in (status, scan, pull, push, sync, release, repository, gitignore, manage, guide, troubleshoot, actions, misc)
 )
 BY_KEY = {op.key: op for op in OPERATIONS}
 

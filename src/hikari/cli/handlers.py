@@ -11,6 +11,7 @@ from pathlib import Path
 from ..core.release import next_version
 from ..menus.manage.undo_redo import undo_redo_manager
 from ..menus.push import push_interactive
+from ..menus.repository import update_about
 from ..menus.release import release_interactive, release_manager
 from ..menus.status import action_status
 from ..menus.sync import force_sync, sync
@@ -46,6 +47,10 @@ def force_sync_cmd(args, repo, path):
 
 def action_status_cmd(args, repo, path):
     action_status(repo)
+
+
+def about_cmd(args, repo, path):
+    update_about(repo)
 
 
 def release_manager_cmd(args, repo, path):
@@ -244,5 +249,5 @@ HANDLERS = {
     "force-sync": force_sync_cmd, "action-status": action_status_cmd, "release-manager": release_manager_cmd,
     "undo-redo": undo_redo_cmd, "release": release, "watch": watch, "notes": notes, "time": time_cmd,
     "diff": diff, "conflict": conflict, "repos": repos, "pr": github, "issue": github, "actions": github,
-    "plugins": plugins,
+    "plugins": plugins, "about": about_cmd,
 }

@@ -1,4 +1,4 @@
-"""[13] ACTIONS: GitHub Actions workflows and runs, through the gh CLI."""
+"""[12] ACTIONS: GitHub Actions workflows and runs, through the gh CLI."""
 from __future__ import annotations
 
 import json
@@ -138,5 +138,5 @@ def run(repo):
     return repo
 
 
-OPERATION = Operation("13", "ACTIONS", "GitHub workflows and runs", "ACTIONS", run, needs_git=True,
+OPERATION = Operation("12", "ACTIONS", "GitHub workflows and runs", "ACTIONS", run, needs_git=True,
                       needs_remote=True, silent_summary="Actions view closed; no change requested")

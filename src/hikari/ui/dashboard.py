@@ -8,7 +8,7 @@ from .._version import get_version
 from .header import banner
 from .messages import warning
 from .term import clear_screen, color, panel_width, rule, visible_len
-from .theme import (BORDER, BRAND, GRAY_BORDER, GRAY_VALUE, LABEL, OCEAN_BLUE, OCEAN_BOLD, SEP, VALUE)
+from .theme import (BORDER, BRAND, GRAY_BORDER, GRAY_VALUE, LABEL, OCEAN_BLUE, OCEAN_BOLD, SEP, VALUE, BOLD, VALUE_WHITE)
 
 
 def _simplify_changes(changes_raw: str) -> str:
@@ -89,7 +89,7 @@ def _print_operations(operations, width: int) -> None:
     for op in operations:
         key = op.key.rjust(2)
         if narrow:
-            print(f"  {color(SEP, GRAY_BORDER)} {color(key, OCEAN_BLUE)}  {color(op.label, GRAY_VALUE)}")
+            print(f"  {color(SEP, GRAY_BORDER)} {color(key, OCEAN_BLUE)}  {color(op.label, BOLD + VALUE_WHITE)}")
             if op.description:
                 max_desc = max(8, width - 8)
                 desc = op.description[: max_desc - 3] + "..." if len(op.description) > max_desc else op.description
@@ -100,7 +100,7 @@ def _print_operations(operations, width: int) -> None:
         wrapped = textwrap.wrap(op.description, width=available, break_long_words=False) or [""]
         print(
             f"  {color(SEP, GRAY_BORDER)} {color(key, OCEAN_BLUE)}  "
-            f"{color(op.label.ljust(label_width), GRAY_VALUE)}  "
+            f"{color(op.label.ljust(label_width), BOLD + VALUE_WHITE)}  "
             f"{color('·', GRAY_BORDER)} {color(wrapped[0], GRAY_VALUE)}"
         )
         for cont in wrapped[1:]:
@@ -149,7 +149,7 @@ def menu(operations, is_git=True, has_remote=True, snapshot=None, target_context
         _print_section("OPERATIONS")
         _print_operations(operations, width)
         print()
-        print(f"  {color(SEP, GRAY_BORDER)} {color('0', OCEAN_BLUE)}  {color('EXIT', GRAY_VALUE)} {color('HIKARI', BRAND)}")
+        print(f"  {color(SEP, GRAY_BORDER)} {color('0', OCEAN_BLUE)}  {color('EXIT', BOLD + VALUE_WHITE)} {color('HIKARI', BRAND)}")
         _print_status_bar(is_git, snapshot, context, version, line)
 
         print()

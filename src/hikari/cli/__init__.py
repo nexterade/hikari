@@ -9,6 +9,7 @@ from ..core.errors import GitError
 from ..core.local import LocalProject
 from ..core.repo import GitRepo
 from ..tracking import error
+from ..trust import ensure_trusted
 from ..wizard import run_wizard
 from .handlers import HANDLERS
 from .grammar import COMMANDS, GIT_ONLY, build_parser
@@ -58,6 +59,9 @@ def main(argv: list[str] | None = None) -> None:
         if not args.command:
             run_wizard(repo)
             return
+        needs_git = args.command in GIT_ONLY | {"status", "scan", "watch", "action-status", "release-manager"}
+        if needs_git and isinstance(repo, GitRepo) and not ensure_trusted(repo):
+            raise SystemExit(1)
         HANDLERS[args.command](args, repo, path)
     except (KeyboardInterrupt, EOFError):
         print("\nDibatalkan.")

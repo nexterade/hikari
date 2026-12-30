@@ -1,5 +1,18 @@
 # Changelog
 
+## [3.3.0] - 2026-12-30
+
+### Added
+- GitHub About (REPOSITORY > 3, or `hikari about`): description and topics read from the project's docs and files, a topic checklist, a before/after report, and confirmation before anything changes.
+- "Dubious ownership" errors now offer to run the `safe.directory` fix inside HIKARI and continue.
+- Ghost Grep saves `.json` and `.md` reports (lines from secret-like files are masked).
+
+### Changed
+- Dashboard: operation names are brighter than their descriptions.
+- MISC moved to the bottom of the main menu: ACTIONS is now 12 and MISC is 13.
+- Ghost Grep groups results per file with highlighted matches and a file list.
+- Creating a repository now uses the new About review; no template description or fallback topic is invented.
+
 ## [3.2.0] - 2026-12-28
 
 ### Ditambahkan

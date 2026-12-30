@@ -19,4 +19,8 @@ def load_project(path: Path) -> dict:
     if not section:
         return {}
     pairs = re.findall(r"""^(name|version|description)[ \t]*=[ \t]*(["'])(.*?)\2""", section.group(1), re.M)
-    return {key: value for key, _quote, value in pairs}
+    data = {key: value for key, _quote, value in pairs}
+    listed = re.search(r"^keywords[ \t]*=[ \t]*\[(.*?)\]", section.group(1), re.M | re.S)
+    if listed:
+        data["keywords"] = [value for _quote, value in re.findall(r"""(["'])(.*?)\1""", listed.group(1))]
+    return data
