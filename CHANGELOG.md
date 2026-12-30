@@ -1,5 +1,15 @@
 # Changelog
 
+## [3.4.0] - 2026-12-30
+
+### Added
+- GitHub About: type or paste your own topics, separated by spaces, commas or `#`.
+- GitHub About: every source language found in the project is suggested, including HTML and CSS.
+
+### Changed
+- MISC menu: new icons, aligned columns, bright tool names, dim descriptions.
+- Removed the kanji mark from the banner.
+
 ## [3.3.1] - 2026-12-30
 
 ### Fixed

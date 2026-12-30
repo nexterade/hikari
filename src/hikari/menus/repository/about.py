@@ -73,27 +73,34 @@ def choose_topics(proposal: list[Topic], current: list[str]) -> list[str]:
                 why = "on GitHub" + (f", {reasons[name]}" if name in reasons else "")
             print(f"  {number:>2} {box} {label}  {color(why, DIM)}")
         print(color(f"  {len(checked)}/{MAX_TOPICS} selected", DIM))
-        print("  Numbers toggle (2 5 7) · +name adds · a = all · n = none · ENTER = done")
+        print("  Numbers toggle (2 5 7) · a = all · n = none · ENTER = done")
+        print("  Add your own: type or paste names, e.g. termux android or #hikari #git")
         raw = input("  ❯ ").strip()
         if not raw:
             if len(checked) <= MAX_TOPICS:
                 return [name for name in names if name in checked]
             warning(f"GitHub allows {MAX_TOPICS} topics. Uncheck {len(checked) - MAX_TOPICS}.")
             continue
-        for token in re.split(r"[,\s]+", raw):
+        for token in re.split(r"[,\s]+|(?=#)", raw):
+            if not token:
+                continue
             if token.lower() == "a":
                 checked = set(names)
             elif token.lower() == "n":
                 checked = set()
-            elif token.startswith("+") and normalize_topic(token):
+            elif token.isdigit():
+                if 1 <= int(token) <= len(names):
+                    checked ^= {names[int(token) - 1]}
+                else:
+                    warning(f"Ignored: {token} is not in the list")
+            else:
                 name = normalize_topic(token)
+                if not name or (len(name) < 2 and token[0] not in "#+"):
+                    warning(f"Ignored: {token}")
+                    continue
                 if name not in names:
                     names.append(name)
                 checked.add(name)
-            elif token.isdigit() and 1 <= int(token) <= len(names):
-                checked ^= {names[int(token) - 1]}
-            elif token:
-                warning(f"Ignored: {token}")
 
 
 def report(before: tuple[str, list[str]], after: tuple[str, list[str]]) -> None:

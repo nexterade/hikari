@@ -21,7 +21,8 @@ MAX_DESCRIPTION = 350
 _LANGUAGES = {
     ".py": "python", ".js": "javascript", ".jsx": "javascript", ".ts": "typescript", ".tsx": "typescript",
     ".sh": "shell", ".kt": "kotlin", ".java": "java", ".go": "go", ".rs": "rust", ".lua": "lua",
-    ".php": "php", ".rb": "ruby", ".c": "c", ".cpp": "cpp", ".dart": "dart", ".swift": "swift",
+    ".php": "php", ".rb": "ruby", ".html": "html", ".css": "css", ".scss": "scss", ".vue": "vue",
+    ".ps1": "powershell", ".c": "c", ".cpp": "cpp", ".dart": "dart", ".swift": "swift",
 }
 # Words that describe no project in particular (English plus the Indonesian used in older docs).
 _STOPWORDS = frozenset("""
@@ -146,8 +147,7 @@ def _languages(root: Path) -> list[str]:
         language = _LANGUAGES.get(path.suffix.lower())
         if language:
             counts[language] += 1
-    total = sum(counts.values())
-    return [language for language, count in counts.most_common() if count * 10 >= total]
+    return [language for language, _count in counts.most_common()]
 
 
 def propose_topics(root: Path) -> list[Topic]:

@@ -5,7 +5,8 @@ from pathlib import Path
 
 from ...tracking import error, warning
 from ...ui import ask_choice, color
-from ...ui.theme import BOLD, DIM, GRAY_VALUE, OCEAN_BLUE, PROMPT
+from ...ui.term import color_enabled, panel_width
+from ...ui.theme import BOLD, DIM, OCEAN_BLUE, PROMPT, VALUE_WHITE
 from ..base import Operation
 from ._util import header, pause
 from .backup import backup_rotator
@@ -17,14 +18,32 @@ from .tree import tree_printer
 
 # key -> (icon, name, description, function)
 TOOLS = {
-    "1": ("🌳", "TREE PRINTER", "dependency tree + orphan audit", tree_printer),
-    "2": ("👁", "GHOST GREP", "smart project-wide search", ghost_grep),
-    "3": ("🔐", "FILE HASHER", "SHA-256 + integrity verification", file_hasher),
-    "4": ("💾", "BACKUP ROTATOR", "ZIP backup + retention rotation", backup_rotator),
-    "5": ("🔄", "SYNC HELPER", "hash-based two-folder diff/sync", sync_helper),
-    "6": ("🌐", "SYNC REMOTE", "rclone remote copy", sync_remote),
-    "7": ("🔑", "HIKARI ./SSH", "SSH manager for OpenWrt/VPS (Termux)", ssh_manager),
+    "1": ("🍏", "TREE PRINTER", "dependency tree + orphan audit", tree_printer),
+    "2": ("👀", "GHOST GREP", "smart project-wide search", ghost_grep),
+    "3": ("🗳️", "FILE HASHER", "SHA-256 + integrity verification", file_hasher),
+    "4": ("🗂️", "BACKUP ROTATOR", "ZIP backup + retention rotation", backup_rotator),
+    "5": ("🪃", "SYNC HELPER", "hash-based two-folder diff/sync", sync_helper),
+    "6": ("🌠", "SYNC REMOTE", "rclone remote copy", sync_remote),
+    "7": ("🌊", "HIKARI ./SSH", "SSH manager for OpenWrt/VPS (Termux)", ssh_manager),
 }
+
+
+_NAME_COLUMN = 10  # 1-based screen column where every tool name starts
+
+
+def _print_tools() -> None:
+    width = max(len(item[1]) for item in TOOLS.values())
+    narrow = panel_width() < 64
+    for key, (icon, name, desc, _) in TOOLS.items():
+        # Emoji widths differ between terminals, so jump to a fixed column instead of counting.
+        gap = f"\033[{_NAME_COLUMN}G" if color_enabled() else " "
+        row = f"  {color('[' + key + ']', PROMPT)} {icon}{gap}{color(name.ljust(width), BOLD + VALUE_WHITE)}"
+        detail = f"{color('>>', OCEAN_BLUE)} {color(desc, DIM)}"
+        if narrow:
+            print(f"{row}\n{' ' * (_NAME_COLUMN - 1)}{detail}")
+        else:
+            print(f"{row}  {detail}")
+    print(f"  {color('[Q]', OCEAN_BLUE)}  {color('Back to Git/GitHub console', BOLD + VALUE_WHITE)}")
 
 
 def miscellaneous(root: Path) -> None:
@@ -32,9 +51,7 @@ def miscellaneous(root: Path) -> None:
     while True:
         header("Miscellaneous", "HIKARI utility lab — project files, folders & integrity")
         print(color("  TARGET", OCEAN_BLUE) + f"  {root}")
-        for key, (icon, name, desc, _) in TOOLS.items():
-            print(f"  {color('['+key+']', PROMPT)} {icon}  {color(name, BOLD + GRAY_VALUE):<22} {color(desc, DIM)}")
-        print(f"  {color('[Q]', OCEAN_BLUE)}  Back to Git/GitHub console")
+        _print_tools()
         choice = ask_choice().lower()
         if choice == "q":
             return

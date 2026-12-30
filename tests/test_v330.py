@@ -99,3 +99,16 @@ def test_running_prose_never_becomes_a_topic(tmp_path):
         "# Demo\n\nDibangun ulang dari awal dengan riwayat di luar repo.\n" + "\nhost key host key" * 9,
         encoding="utf-8")
     assert [t.name for t in propose_topics(tmp_path)] == ["git", "console", "demo"]
+
+
+def test_manual_topics_accept_spaces_and_hashes(feed):
+    feed(["nexterade hikari open-source", "#hikari #git#javascript, #portofolio-pages", ""])
+    assert about.choose_topics([], []) == [
+        "nexterade", "hikari", "open-source", "git", "javascript", "portofolio-pages"]
+
+
+def test_every_source_language_is_suggested(tmp_path):
+    for name in ("a.py", "b.py", "c.py", "d.py", "e.py", "f.py", "g.py", "h.py", "i.py", "j.py", "k.py",
+                 "run.sh", "style.css", "Main.java"):
+        (tmp_path / name).write_text("x\n", encoding="utf-8")
+    assert {"python", "shell", "css", "java"} <= {t.name for t in propose_topics(tmp_path) if t.selected}

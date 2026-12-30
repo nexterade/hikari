@@ -16,7 +16,7 @@ def test_banner_matches_hikari_clash_style(capsys):
     ui.banner("2.0.0")
     out = lines(capsys)
     assert out[1] == "▸_ H I K A R I ./GIT // LOCAL WORKSPACE"
-    assert out[2].startswith("v2.0.0 · 光 · OFFLINE-FIRST")
+    assert out[2].startswith("v2.0.0 · OFFLINE-FIRST")
     assert set(out[3]) == {"─"}
 
 

@@ -24,7 +24,7 @@ def banner(version: str, info=None) -> None:
         + color(" // ", GRAY_BORDER)
         + color("LOCAL WORKSPACE", OCEAN_BOLD)
     )
-    lead, tail = f"v{ver} · 光 · OFFLINE-FIRST · ", "LOCAL + OPTIONAL GIT"
+    lead, tail = f"v{ver} · OFFLINE-FIRST · ", "LOCAL + OPTIONAL GIT"
     if len(lead) + len(tail) <= width - 1:
         print(color(lead, GRAY_VALUE) + color(tail, OCEAN_BLUE))
     else:
