@@ -1,5 +1,10 @@
 # Changelog
 
+## [3.3.1] - 2026-12-30
+
+### Fixed
+- GitHub About no longer suggests ordinary words from README paragraphs or frequent words from the docs as topics.
+
 ## [3.3.0] - 2026-12-30
 
 ### Added

@@ -91,3 +91,11 @@ def test_ghost_grep_writes_reports_and_masks_secrets(tmp_path, feed, capsys):
     assert "needle-value" not in report + json.dumps(data) and "````text" in report
     assert "\x1b" not in data["files"][1]["matches"][0]["text"]
     assert re.search(r"FILES FOUND.*\(2\)", capsys.readouterr().out)
+
+
+def test_running_prose_never_becomes_a_topic(tmp_path):
+    (tmp_path / "pyproject.toml").write_text('[project]\ndescription = "Git console"\n', encoding="utf-8")
+    (tmp_path / "README.md").write_text(
+        "# Demo\n\nDibangun ulang dari awal dengan riwayat di luar repo.\n" + "\nhost key host key" * 9,
+        encoding="utf-8")
+    assert [t.name for t in propose_topics(tmp_path)] == ["git", "console", "demo"]

@@ -180,22 +180,10 @@ def propose_topics(root: Path) -> list[Topic]:
                                               "android/app/src/main/AndroidManifest.xml")):
         add("android", "has Android app", True)
 
-    headings = "\n".join(line for markdown in docs for line in _plain(markdown).splitlines() if line.startswith("#"))
+    # Free words from running prose are never topics: only the project's own summary line is mined.
     title = next((line for line in _plain(readme).splitlines() if line.startswith("# ")), "")
-    intro = _first_paragraph(readme)
-    tagline = " ".join((description or intro, title))
-    body = Counter(_words(" ".join(_plain(markdown) for markdown in docs)))
-    weights = Counter({word: min(count, 10) for word, count in body.items() if count >= 3})
-    for word in _words(headings):
-        weights[word] += 2
-    in_tagline = list(dict.fromkeys(_words(tagline)))
-    for word in sorted(in_tagline, key=lambda w: -weights[w]):
+    for word in _words(" ".join((description or _first_paragraph(readme), title))):
         add(word, "project summary", True)
-    for word in _words(intro):
-        add(word, "README intro", False)
-    for word, weight in weights.most_common():
-        if weight >= 4 and word not in in_tagline:
-            add(word, f"frequent in docs ({body[word]}x)", False)
 
     topics, chosen = [], 0
     for topic in found.values():
