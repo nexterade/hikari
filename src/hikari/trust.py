@@ -35,7 +35,7 @@ def ensure_trusted(repo) -> bool:
     say("  Only accept if this folder is yours: Git will then trust its config and hooks.")
     try:
         accepted = confirm("Run this fix now?")
-    except EOFError:  # no terminal (GUI, pipes): never change the global config silently
+    except (EOFError, OSError):  # no terminal (GUI, pipes): never change the global config silently
         say()
         return False
     if not accepted:

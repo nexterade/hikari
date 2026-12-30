@@ -72,14 +72,30 @@ hikari status --json   # machine-readable
 title, `Topics:` lines and source languages. You can toggle numbers, or type and paste your own names separated by
 spaces, commas or `#`. A before/after report is shown, and nothing changes until you confirm.
 
+## History report
+
+HIKARI records what it does, with a before/after table, in a Markdown file and a JSON file per project. New actions are
+merged into the existing files. Open **9 MANAGE → 3** or run `hikari history` to see the paths.
+
+```bash
+hikari history --dir /storage/emulated/0/Download/hikari   # keep reports where your file manager can see them
+```
+
+`HIKARI_REPORT_DIR` overrides the folder. Reports can contain file names, branch names and commit subjects, so check
+them before sharing.
+
+In **2 SCAN**, changed files are numbered by Added, Changed, Deleted and Untracked. Enter a number to see that file's
+size, line counts and diff. Secret-like files never show their content.
+
 ## Commands
+
 
 | Group | Commands |
 |---|---|
 | Everyday | `status` `scan` `pull` `push` `sync` `force-sync` `diff` `conflict` |
 | Releases | `release` `release-manager` `undo-redo` `action-status` |
 | GitHub | `about` `pr` `issue` `actions` |
-| Project | `init` `doctor` `watch` `notes` `time` `repos` |
+| Project | `init` `doctor` `watch` `history` `notes` `time` `repos` |
 | Tooling | `gui` `plugins` `completion` |
 
 ```bash

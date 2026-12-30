@@ -6,9 +6,10 @@ from pathlib import Path
 
 from .._version import get_version
 from ..core.errors import GitError
+from ..core.journal import track
 from ..core.local import LocalProject
 from ..core.repo import GitRepo
-from ..tracking import error
+from ..tracking import ACTIVE_ACTION_RESULT, error
 from ..trust import ensure_trusted
 from ..wizard import run_wizard
 from .handlers import HANDLERS
@@ -30,6 +31,26 @@ def open_project(path: Path, command: str | None):
     if command in GIT_ONLY:
         raise GitError("this project is not a Git repository; initialize Git first")
     return LocalProject(path)
+
+
+# Commands that can change something and therefore go into the history report.
+JOURNALED = frozenset({"pull", "push", "sync", "force-sync", "release", "release-manager", "undo-redo", "about",
+                       "actions", "pr", "issue", "conflict"})
+
+
+def run_command(args, repo, path) -> None:
+    """Run one subcommand, recording it (with its outcome) when it can change something."""
+    if args.command not in JOURNALED:
+        HANDLERS[args.command](args, repo, path)
+        return
+    result = {"status": "SUCCESS", "detail": ""}
+    token = ACTIVE_ACTION_RESULT.set(result)
+    try:
+        with track(repo, args.command.upper()) as entry:
+            HANDLERS[args.command](args, repo, path)
+            entry.update(status=result["status"], detail=result["detail"])
+    finally:
+        ACTIVE_ACTION_RESULT.reset(token)
 
 
 def main(argv: list[str] | None = None) -> None:
@@ -62,7 +83,7 @@ def main(argv: list[str] | None = None) -> None:
         needs_git = args.command in GIT_ONLY | {"status", "scan", "watch", "action-status", "release-manager"}
         if needs_git and isinstance(repo, GitRepo) and not ensure_trusted(repo):
             raise SystemExit(1)
-        HANDLERS[args.command](args, repo, path)
+        run_command(args, repo, path)
     except (KeyboardInterrupt, EOFError):
         print("\nDibatalkan.")
         raise SystemExit(130)

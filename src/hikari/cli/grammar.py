@@ -10,7 +10,7 @@ from .._version import get_version
 COMMANDS = frozenset({
     "status", "scan", "pull", "push", "sync", "force-sync", "release", "release-manager", "undo-redo",
     "action-status", "doctor", "completion", "init", "watch", "notes", "time", "diff", "conflict", "repos",
-    "pr", "issue", "actions", "plugins", "gui", "about",
+    "pr", "issue", "actions", "plugins", "gui", "about", "history",
 })
 # Commands that need an existing Git repository.
 GIT_ONLY = frozenset({
@@ -34,6 +34,8 @@ def build_parser() -> argparse.ArgumentParser:
         cmd = sub.add_parser(name)
         cmd.add_argument("--yes", action="store_true", help="Skip confirmation")
     sub.add_parser("about", help="review and update the GitHub description and topics")
+    hist = sub.add_parser("history", help="show the HIKARI history report and where it is saved")
+    hist.add_argument("--dir", help="save reports in this folder from now on")
     sub.add_parser("release-manager", help="view and manage GitHub Releases and Git tags")
     sub.add_parser("undo-redo", help="safely undo commits, redo a revert, or restore unstaged file edits")
 

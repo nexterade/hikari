@@ -7,6 +7,7 @@ import re
 from ...ui.paint import ask, say
 from ...core.about import MAX_DESCRIPTION, MAX_TOPICS, Topic, normalize_topic, propose_description, propose_topics, shorten
 from ...core.errors import GitError
+from ...core.journal import note
 from ...core.repo import GitRepo
 from ...tracking import set_action_outcome, success, warning
 from ...ui import color, confirm, section, spinner
@@ -157,4 +158,6 @@ def update_about(repo) -> None:
         return
     with spinner("Updating GitHub About"):
         _gh(repo, "repo", "edit", slug, *args)
+    note("GitHub description", before[0], description)
+    note("GitHub topics", before[1], topics)
     success(f"GitHub About updated for {slug}.")

@@ -13,6 +13,7 @@ from ..core.commit_message import suggest_commit_message
 from ..core.errors import GitError
 from ..core.home import hikari_home
 from ..core.info import project_info
+from ..core.journal import track
 from ..core.local import LocalProject
 from ..core.porcelain import change_icon, parse_porcelain
 from ..core.release import SEMVER
@@ -93,7 +94,8 @@ def command(path: str, name: str, value: str = "") -> dict:
             note = "Note: uncommitted changes stay local. Use COMMIT or SYNC to include them.\n"
         else:
             note = ""
-        repo.push()
+        with track(repo, "PUSH (GUI)"):
+            repo.push()
         return {"ok": True, "output": note + "Pushed."}
     if name == "commit":
         if not repo.status_porcelain():
@@ -102,8 +104,9 @@ def command(path: str, name: str, value: str = "") -> dict:
         if risky:
             raise ValueError("Secret-like files, add them to .gitignore first: " + ", ".join(risky[:8]))
         message = value.strip() or suggest_commit_message(repo).full
-        repo.add_all()
-        repo.commit(message)
+        with track(repo, "COMMIT (GUI)"):
+            repo.add_all()
+            repo.commit(message)
         return {"ok": True, "output": "Committed: " + message.splitlines()[0]}
     if name in {"switch", "release"} and (not value or value.startswith("-")):
         raise ValueError("A value is required.")

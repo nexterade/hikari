@@ -1,5 +1,18 @@
 # Changelog
 
+## [3.6.0] - 2026-12-30
+
+### Added
+- History report in Markdown and JSON with before/after for each action, merged on every run (MANAGE > 3, `hikari history`).
+- SCAN lists added, changed, deleted and untracked files by number and shows the details of the chosen one.
+
+### Changed
+- HIKARI-SSH.md is now in English.
+- CI uses actions/checkout@v5 and actions/setup-python@v6.
+
+### Fixed
+- The test suite failed on GitHub Actions because the runner trusts every folder; the ownership test now ignores the system Git config.
+
 ## [3.5.0] - 2026-12-30
 
 ### Added

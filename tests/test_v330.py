@@ -55,6 +55,7 @@ def test_update_about_cancel_changes_nothing(repo, feed, monkeypatch):
 def test_dubious_ownership_is_offered_and_fixed(repo, feed, monkeypatch, tmp_path):
     monkeypatch.setenv("HOME", str(tmp_path))
     monkeypatch.setenv("XDG_CONFIG_HOME", str(tmp_path / "xdg"))
+    monkeypatch.setenv("GIT_CONFIG_NOSYSTEM", "1")  # CI runners trust every folder in the system config
     monkeypatch.setenv("GIT_TEST_ASSUME_DIFFERENT_OWNER", "1")
     feed(["n"])
     assert trust.ensure_trusted(repo) is False

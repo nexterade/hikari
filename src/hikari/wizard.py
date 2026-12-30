@@ -4,6 +4,7 @@ from __future__ import annotations
 from ._version import get_version
 from .core.errors import GitError
 from .core.history import record_action
+from .core.journal import track
 from .core.repo import GitRepo
 from .menus import BY_KEY, OPERATIONS
 from .snapshot import dashboard_snapshot
@@ -35,7 +36,13 @@ def run_operation(repo, key: str):
             warning("This operation requires a Git repository. Use [7] REPOSITORY to initialize Git first.")
             set_action_outcome("BLOCKED", "Requires Git; initialize the target repository first")
         else:
-            repo = op.run(repo) or repo
+            with track(repo, op.tracked) as entry:
+                try:
+                    repo = op.run(repo) or repo
+                    if result["detail"] == PENDING_DETAIL:
+                        set_action_outcome("SUCCESS", op.silent_summary or f"{op.tracked} flow completed")
+                finally:
+                    entry.update(status=result["status"], detail=result["detail"], repo=repo)
         if result["detail"] == PENDING_DETAIL:
             set_action_outcome("SUCCESS", op.silent_summary or f"{op.tracked} flow completed")
     except (GitError, ValueError) as exc:

@@ -5,6 +5,7 @@ from ..ui.paint import say
 from ..tracking import set_action_outcome
 from ..ui import section, spinner
 from .base import Operation
+from .filebrowser import browse_changes
 
 
 def run(repo):
@@ -13,6 +14,7 @@ def run(repo):
         text = repo.scan_text()
     say(text)
     set_action_outcome("SUCCESS", "Project inventory and change scan completed")
+    browse_changes(repo)
     return repo
 
 

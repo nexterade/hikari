@@ -1,54 +1,57 @@
 # HIKARI ./SSH
 
-**HIKARI ./SSH** adalah SSH connection manager interaktif untuk Termux. Script ini membantu mengelola beberapa koneksi OpenWrt, router Linux, VPS, dan server SSH lain dari satu menu terminal.
+**HIKARI ./SSH** is an interactive SSH connection manager for Termux. It keeps several OpenWrt, Linux router, VPS and
+other SSH servers in one terminal menu.
 
 - **Script:** `hikari-ssh.sh`
-- **Versi:** `2.1.0`
-- **Platform target:** Android + Termux
-- **Dependensi:** Bash, OpenSSH (`ssh` dan `ssh-keygen`)
+- **Version:** `2.1.0`
+- **Target platform:** Android + Termux
+- **Dependencies:** Bash and OpenSSH (`ssh`, `ssh-keygen`)
 
-## Fitur
+## Features
 
-| Menu | Fungsi |
+| Menu | What it does |
 |---|---|
-| Add host | Menambahkan profil SSH baru dan opsional membuat key ED25519 |
-| Edit host | Mengubah alias, alamat, port, username, dan pengaturan key |
-| Connect | Memilih host berdasarkan nomor, lalu membuka sesi SSH interaktif |
-| Delete host | Menghapus profil; penghapusan key lokal memerlukan konfirmasi terpisah |
-| List hosts | Menampilkan semua profil tersimpan |
-| Install / verify SSH key | Memasang public key ke OpenWrt dan menguji autentikasi key-only |
-| Test connection | Menguji login SSH dan menampilkan informasi board jika `ubus` tersedia |
-| Show config locations | Menampilkan lokasi konfigurasi dan database profil |
+| Add host | Add an SSH profile and optionally create an ED25519 key |
+| Edit host | Change the alias, address, port, username and key settings |
+| Connect | Pick a host by number and open an interactive SSH session |
+| Delete host | Remove a profile; deleting the local key needs a separate confirmation |
+| List hosts | Show all saved profiles |
+| Install / verify SSH key | Install the public key on OpenWrt and test key-only authentication |
+| Test connection | Test the SSH login and show board information when `ubus` is available |
+| Show config locations | Show where the configuration and profile database are |
 
-## Instalasi
+## Installation
 
-Pastikan Termux berasal dari sumber distribusi yang tepercaya. Perbarui paket dan pasang OpenSSH:
+Make sure your Termux comes from a trusted distribution source. Update the packages and install OpenSSH:
 
 ```bash
 pkg update && pkg upgrade -y
 pkg install bash openssh -y
 ```
 
-Simpan `hikari-ssh.sh` di direktori yang mudah diakses, misalnya `$HOME`, lalu jalankan:
+Save `hikari-ssh.sh` somewhere easy to reach, such as `$HOME`, then run:
 
 ```bash
 chmod +x ~/hikari-ssh.sh
 bash ~/hikari-ssh.sh
 ```
 
-Script menggunakan Bash secara eksplisit. **Jangan jalankan dengan `sh hikari-ssh.sh`**, karena `sh` tidak mendukung sintaks Bash yang digunakan.
+The script relies on Bash. **Do not run it with `sh hikari-ssh.sh`**, because `sh` does not support the Bash syntax it
+uses.
 
-## Penggunaan pertama
+## First use
 
-1. Jalankan `bash ~/hikari-ssh.sh`.
-2. Pilih **1) Add host**.
-3. Isi alias internal, alamat IP/hostname, port SSH, dan username. Alias hanya disimpan sebagai identitas profil; untuk memilih host pada menu Edit, Connect, Delete, Key Setup, dan Test, cukup masukkan nomor yang tampil di daftar.
-4. Pilih apakah ingin membuat atau menggunakan key ED25519. Key dapat diberi passphrase.
-5. Pilih **3) Connect** untuk login pertama dan verifikasi host fingerprint.
-6. Setelah berhasil login dengan password, pilih **6) Install / verify SSH key** untuk memasang public key.
-7. Pilih **7) Test connection** untuk menguji koneksi.
+1. Run `bash ~/hikari-ssh.sh`.
+2. Choose **1) Add host**.
+3. Enter an alias, IP address or hostname, SSH port and username. The alias only identifies the profile; in Edit,
+   Connect, Delete, Key Setup and Test you pick a host by its number in the list.
+4. Choose whether to create or reuse an ED25519 key. The key may have a passphrase.
+5. Choose **3) Connect** for the first login and verify the host fingerprint.
+6. After a successful password login, choose **6) Install / verify SSH key** to install the public key.
+7. Choose **7) Test connection**.
 
-Contoh profil:
+Example profile:
 
 ```text
 Alias    : NEXTER
@@ -57,74 +60,80 @@ Port     : 22
 Username : root
 ```
 
-Setelah profil tersimpan, pilih **Connect** lalu masukkan nomor di depan profil `NEXTER` (misalnya `1`). Tidak perlu mengetik alias lagi saat memilih host.
+Once saved, choose **Connect** and enter the number in front of the `NEXTER` profile (for example `1`). You do not need
+to type the alias again.
 
-## Pemilihan host dengan nomor
+## Picking a host by number
 
-Semua menu yang meminta host (Edit, Connect, Delete, Install / verify SSH key, dan Test connection) menampilkan daftar bernomor. Masukkan nomor host, bukan alias. Alias tetap dipakai secara internal di database dan SSH config. Nomor mengikuti urutan profil yang tersimpan dan dapat berubah jika profil dihapus.
+Every menu that asks for a host (Edit, Connect, Delete, Install / verify SSH key and Test connection) shows a numbered
+list. Enter the number, not the alias. The alias is still used internally in the database and SSH config. Numbers
+follow the order of the saved profiles and can change after a profile is deleted.
 
-## Lokasi data
-
-HIKARI ./SSH menyimpan data di lokasi berikut:
+## Data locations
 
 ```text
 ~/.config/hikari-ssh/
-└── hosts.tsv          # Database profil SSH
+└── hosts.tsv          # SSH profile database
 
 ~/.ssh/
-├── hikari_config      # SSH config yang dibuat otomatis
-├── id_ed25519_ALIAS   # Private key (jika dibuat)
+├── hikari_config      # generated SSH config
+├── id_ed25519_ALIAS   # private key (if created)
 └── id_ed25519_ALIAS.pub
 ```
 
-`hikari_config` dibuat ulang dari database profil oleh aplikasi. Hindari mengedit file tersebut secara manual karena perubahan dapat tertimpa. Database `hosts.tsv` dan konfigurasi SSH dibatasi permission-nya untuk akun Termux.
+`hikari_config` is regenerated from the profile database, so do not edit it by hand: changes can be overwritten.
+`hosts.tsv` and the SSH configuration are permission-restricted to the Termux account.
 
-## Keamanan dan catatan
+## Security notes
 
-- Private key tidak dikirim ke router. Hanya file `.pub` yang dipasang.
-- Verifikasi fingerprint host saat koneksi pertama. Jangan menerima fingerprint jika identitas perangkat belum dipastikan.
-- Penggunaan key-only bergantung pada konfigurasi SSH server. Pada OpenWrt, script mencoba menambahkan public key ke `/etc/dropbear/authorized_keys`; dukungan dan lokasi ini bergantung pada build/konfigurasi Dropbear perangkat.
-- Jika pemasangan key gagal, koneksi password tetap dapat digunakan selama server mengizinkannya.
-- Penghapusan profil tidak otomatis menghapus key. Aplikasi meminta konfirmasi tambahan sebelum menghapus file key lokal.
-- Script tidak mengubah konfigurasi firewall, port SSH, atau layanan Dropbear di router.
-- Gunakan hanya pada perangkat dan server yang memang berhak Anda administrasikan.
+- The private key is never sent to the router. Only the `.pub` file is installed.
+- Verify the host fingerprint on the first connection. Do not accept it until you are sure of the device.
+- Key-only login depends on the SSH server configuration. On OpenWrt the script tries to add the public key to
+  `/etc/dropbear/authorized_keys`; support and location depend on the device's Dropbear build and configuration.
+- If installing the key fails, password login keeps working as long as the server allows it.
+- Deleting a profile does not delete its key automatically. You are asked to confirm first.
+- The script does not change the router's firewall, SSH port or Dropbear service.
+- Use it only on devices and servers you are authorized to administer.
 
 ## Troubleshooting
 
-### `bash: ... [[ : not found` atau error sintaks serupa
+### `bash: ... [[ : not found` or a similar syntax error
 
-Jalankan script dengan Bash, bukan `sh`:
+Run the script with Bash, not `sh`:
 
 ```bash
 bash ~/hikari-ssh.sh
 ```
 
-### Connection refused / timeout
+### Connection refused or timeout
 
-Pastikan HP dan router dapat saling menjangkau, alamat IP dan port benar, layanan SSH/Dropbear aktif, dan firewall mengizinkan koneksi dari jaringan tersebut.
+Check that the phone and router can reach each other, the address and port are correct, SSH/Dropbear is running and
+the firewall allows connections from your network.
 
 ### Permission denied (publickey,password)
 
-Pastikan password benar, public key terpasang di lokasi yang didukung server, dan autentikasi public key diizinkan. Jalankan menu **Install / verify SSH key** lagi setelah memastikan login password berfungsi.
+Check the password, make sure the public key is installed where the server expects it and public key authentication
+is allowed. Once password login works, run **Install / verify SSH key** again.
 
-### Melihat konfigurasi SSH
+### Show the SSH configuration
 
 ```bash
 cat ~/.ssh/hikari_config
 ```
 
-### Menguji SSH secara manual
+### Test SSH manually
 
 ```bash
 ssh -F ~/.ssh/hikari_config NEXTER
 ```
 
-## Batasan versi 2.1.0
+## Limitations of version 2.1.0
 
-- Data profil disimpan lokal di Termux; belum ada sinkronisasi antarperangkat.
-- Tidak menyediakan SFTP file browser atau terminal multiplexer bawaan.
-- Pengujian dilakukan pada level sintaks dan simulasi alur lokal; keberhasilan autentikasi tetap bergantung pada konfigurasi dan jaringan router target.
+- Profiles are stored locally in Termux; there is no sync between devices.
+- There is no SFTP file browser or built-in terminal multiplexer.
+- Testing covered syntax and simulated local flows; successful authentication still depends on the target router's
+  configuration and network.
 
-## Lisensi
+## License
 
-Gunakan, modifikasi, dan distribusikan sesuai kebutuhan. Jika dipublikasikan ulang, pertahankan atribusi HIKARI ./SSH dan dokumentasi perubahan.
+Use, modify and distribute as needed. If you republish it, keep the HIKARI ./SSH attribution and document your changes.

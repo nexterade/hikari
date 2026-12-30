@@ -6,11 +6,15 @@ from __future__ import annotations
 
 import json
 import re
+import sys
 from pathlib import Path
 
+from ..core.journal import set_report_dir
 from ..core.release import next_version
 from ..core.repo import GitRepo
 from ..core.report import status_detail_text
+from ..menus.filebrowser import browse_changes
+from ..menus.manage.report import history_report
 from ..menus.manage.undo_redo import undo_redo_manager
 from ..menus.push import push_interactive
 from ..menus.repository import update_about
@@ -33,6 +37,8 @@ def status(args, repo, path):
 
 def scan(args, repo, path):
     say(repo.scan_text())
+    if sys.stdin.isatty() and sys.stdout.isatty():
+        browse_changes(repo)
 
 
 def pull(args, repo, path):
@@ -58,6 +64,12 @@ def action_status_cmd(args, repo, path):
 
 def about_cmd(args, repo, path):
     update_about(repo)
+
+
+def history(args, repo, path):
+    if args.dir:
+        print(f"Report folder: {set_report_dir(args.dir)}")
+    history_report(repo, choose_folder=False)
 
 
 def release_manager_cmd(args, repo, path):
@@ -256,5 +268,5 @@ HANDLERS = {
     "force-sync": force_sync_cmd, "action-status": action_status_cmd, "release-manager": release_manager_cmd,
     "undo-redo": undo_redo_cmd, "release": release, "watch": watch, "notes": notes, "time": time_cmd,
     "diff": diff, "conflict": conflict, "repos": repos, "pr": github, "issue": github, "actions": github,
-    "plugins": plugins, "about": about_cmd,
+    "plugins": plugins, "about": about_cmd, "history": history,
 }
