@@ -1,6 +1,7 @@
 """Release-notes preview / edit / draft flow."""
 from __future__ import annotations
 
+from ...ui.paint import ask, say
 from ...core.release import load_release_draft, save_release_draft
 from ...core.repo import GitRepo
 from ...tracking import success, warning
@@ -9,13 +10,13 @@ from ...ui import ask_choice
 
 def edit_release_notes(initial: str) -> str:
     """Collect a multiline Markdown replacement; a single dot ends editing."""
-    print("  Enter release notes one line at a time. A single '.' on its own line finishes.")
+    say("  Enter release notes one line at a time. A single '.' on its own line finishes.")
     if initial:
-        print("  Existing notes are shown above; enter the replacement from scratch.")
+        say("  Existing notes are shown above; enter the replacement from scratch.")
     lines: list[str] = []
     while True:
         try:
-            line = input("  | ")
+            line = ask("  | ")
         except EOFError:
             break
         if line == ".":
@@ -36,13 +37,13 @@ def release_notes_preview(repo: GitRepo, target_version: str, notes: str) -> str
             saved = load_release_draft(repo.root, target_version)
         except (OSError, UnicodeError, ValueError) as exc:
             warning(f"Could not read saved release-note draft: {exc}")
-        print(f"\n  RELEASE NOTES PREVIEW — {target_version}\n")
+        say(f"\n  RELEASE NOTES PREVIEW — {target_version}\n")
         print(f"{notes}\n")
-        print("  [1] Use these notes")
-        print("  [2] Edit notes")
-        print(f"  [3] Load saved draft {'(available)' if saved else '(none saved)'}")
-        print("  [4] Save current notes as draft")
-        print("  [0] Cancel release")
+        say("  [1] Use these notes")
+        say("  [2] Edit notes")
+        say(f"  [3] Load saved draft {'(available)' if saved else '(none saved)'}")
+        say("  [4] Save current notes as draft")
+        say("  [0] Cancel release")
         choice = ask_choice()
         if choice == "1":
             return notes

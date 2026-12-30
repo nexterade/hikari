@@ -5,6 +5,7 @@ import shutil
 import subprocess
 from pathlib import Path
 
+from ...ui.paint import say
 from ...tracking import error, success, warning
 from ...ui import confirm
 from ._util import header
@@ -23,7 +24,7 @@ def ssh_manager(root: Path) -> None:
         return
     if not shutil.which("ssh"):
         warning("OpenSSH belum terpasang; script akan menawarkan instalasi (pkg install openssh).")
-    print("  Membuka HIKARI ./SSH. Pilih 0 di menunya untuk kembali ke HIKARI.")
+    say("  Membuka HIKARI ./SSH. Pilih 0 di menunya untuk kembali ke HIKARI.")
     if not confirm("Buka sekarang?"):
         warning("Dibatalkan.")
         return
@@ -31,7 +32,7 @@ def ssh_manager(root: Path) -> None:
         # Interactive child: inherit stdin/stdout so the menu works; never use a shell string.
         code = subprocess.run([bash, str(SCRIPT)], cwd=Path.home()).returncode
     except KeyboardInterrupt:
-        print()
+        say()
         warning("HIKARI ./SSH dihentikan (Ctrl+C).")
         return
     if code:

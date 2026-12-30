@@ -9,6 +9,8 @@ import re
 from pathlib import Path
 
 from ..core.release import next_version
+from ..core.repo import GitRepo
+from ..core.report import status_detail_text
 from ..menus.manage.undo_redo import undo_redo_manager
 from ..menus.push import push_interactive
 from ..menus.repository import update_about
@@ -16,16 +18,21 @@ from ..menus.release import release_interactive, release_manager
 from ..menus.status import action_status
 from ..menus.sync import force_sync, sync
 from ..tracking import success
-from ..ui import confirm
+from ..ui import confirm, say
 from .statusjson import status_json
 
 
 def status(args, repo, path):
-    print(json.dumps(status_json(repo, path), indent=2) if args.json else repo.status_text())
+    if args.json:
+        print(json.dumps(status_json(repo, path), indent=2))
+        return
+    say(repo.status_text())
+    if isinstance(repo, GitRepo):
+        say(status_detail_text(repo))
 
 
 def scan(args, repo, path):
-    print(repo.scan_text())
+    say(repo.scan_text())
 
 
 def pull(args, repo, path):

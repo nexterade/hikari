@@ -8,7 +8,7 @@ from .._version import get_version
 from .header import banner
 from .messages import warning
 from .term import clear_screen, color, panel_width, rule, visible_len
-from .theme import (BORDER, BRAND, GRAY_BORDER, GRAY_VALUE, LABEL, OCEAN_BLUE, OCEAN_BOLD, SEP, VALUE, BOLD, VALUE_WHITE)
+from .theme import (BORDER, BRAND, GRAY_BORDER, GRAY_VALUE, LABEL, OCEAN_BLUE, OCEAN_BOLD, SEP, VALUE, BOLD, VALUE_WHITE, PURPLE_DINO)
 
 
 def _simplify_changes(changes_raw: str) -> str:
@@ -44,7 +44,7 @@ def target_info(context: dict) -> list:
 
 
 def _field(label: str, value, width: int, value_color=None) -> None:
-    pad = " " * max(1, 14 - len(label))
+    pad = " " * max(1, 16 - len(label))
     prefix = f"  {color(label, LABEL)}{pad} {color(':', GRAY_BORDER)}  "
     indent = " " * visible_len(prefix)
     available = max(8, width - visible_len(prefix) - 2)
@@ -64,7 +64,7 @@ def _print_summary(is_git: bool, snapshot: dict, width: int) -> None:
     _field("mode", "git" if is_git else "local", width, OCEAN_BLUE if is_git else GRAY_VALUE)
     if is_git:
         wt = snapshot.get("status") or snapshot.get("working_tree", "not inspected")
-        _field("status" if snapshot.get("status") else "working_tree", wt, width, GRAY_VALUE if wt.upper() == "CLEAN" else OCEAN_BLUE)
+        _field("status" if snapshot.get("status") else "working_tree", wt, width, GRAY_VALUE if wt.upper() == "CLEAN" else PURPLE_DINO)
         changes = _simplify_changes(snapshot.get("changes", "not inspected"))
         _field("changes", changes, width, _changes_color(changes))
         _field("sync", snapshot.get("sync", "not checked"), width, GRAY_VALUE)

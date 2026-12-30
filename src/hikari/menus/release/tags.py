@@ -1,6 +1,7 @@
 """Release & tag manager: merged local / origin / GitHub Release inventory."""
 from __future__ import annotations
 
+from ...ui.paint import ask, say
 from ...core.errors import GitError
 from ...core.repo import GitRepo
 from ...tracking import set_action_outcome, success, warning
@@ -54,36 +55,36 @@ def release_tag_inventory(repo: GitRepo) -> tuple[list[dict[str, object]], list[
 def release_tag_details(repo: GitRepo, item: dict[str, object]) -> None:
     tag = str(item["tag"])
     release = item.get("release")
-    print("\n  TAG DETAILS")
-    print(f"  Tag             : {tag}")
-    print(f"  Local           : {'yes' if item.get('local') else 'no'}")
-    print(f"  Remote origin   : {'yes' if item.get('remote') else 'no'}")
-    print(f"  GitHub Release  : {'yes' if release else 'no'}")
+    say("\n  TAG DETAILS")
+    say(f"  Tag             : {tag}")
+    say(f"  Local           : {'yes' if item.get('local') else 'no'}")
+    say(f"  Remote origin   : {'yes' if item.get('remote') else 'no'}")
+    say(f"  GitHub Release  : {'yes' if release else 'no'}")
     if item.get("local"):
         try:
             sha = repo.run("rev-parse", f"refs/tags/{tag}^{{}}")
             subject = repo.run("log", "-1", "--format=%s", f"refs/tags/{tag}^{{}}")
             date = repo.run("log", "-1", "--format=%cI", f"refs/tags/{tag}^{{}}")
-            print(f"  Commit          : {sha[:12]}")
-            print(f"  Commit date     : {date}")
-            print(f"  Commit subject  : {subject}")
+            say(f"  Commit          : {sha[:12]}")
+            say(f"  Commit date     : {date}")
+            say(f"  Commit subject  : {subject}")
             annotation = repo.run("for-each-ref", "--format=%(contents:subject)", f"refs/tags/{tag}", check=False)
             if annotation:
-                print(f"  Tag annotation  : {annotation}")
+                say(f"  Tag annotation  : {annotation}")
         except GitError as exc:
             warning(f"Could not read local tag details: {exc}")
     if isinstance(release, dict):
         status = "draft" if release.get("isDraft") else ("prerelease" if release.get("isPrerelease") else "published")
-        print(f"  Release name    : {release.get('name') or tag}")
-        print(f"  Release status  : {status}")
-        print(f"  Published       : {release.get('publishedAt') or 'unknown'}")
-    print("\n  [1] Refresh details")
-    print("  [2] View GitHub Release")
-    print("  [3] Delete GitHub Release")
-    print("  [4] Delete local Git tag")
-    print("  [5] Delete remote Git tag")
-    print("  [6] Compare local and remote")
-    print("  [0] Back")
+        say(f"  Release name    : {release.get('name') or tag}")
+        say(f"  Release status  : {status}")
+        say(f"  Published       : {release.get('publishedAt') or 'unknown'}")
+    say("\n  [1] Refresh details")
+    say("  [2] View GitHub Release")
+    say("  [3] Delete GitHub Release")
+    say("  [4] Delete local Git tag")
+    say("  [5] Delete remote Git tag")
+    say("  [6] Compare local and remote")
+    say("  [0] Back")
     action = ask_choice()
     if action in {"", "0"}:
         set_action_outcome("CANCELLED", "Returned to tag list; no tag action performed")
@@ -134,9 +135,9 @@ def release_tag_details(repo: GitRepo, item: dict[str, object]) -> None:
             else:
                 warning("Delete cancelled. No changes were made.")
     elif action == "6":
-        print(f"  Local tag : {'present' if item.get('local') else 'absent'}")
-        print(f"  Remote tag: {'present' if item.get('remote') else 'absent'}")
-        print(f"  Release   : {'present' if release else 'absent'}")
+        say(f"  Local tag : {'present' if item.get('local') else 'absent'}")
+        say(f"  Remote tag: {'present' if item.get('remote') else 'absent'}")
+        say(f"  Release   : {'present' if release else 'absent'}")
     else:
         warning("Unknown choice. No changes were made.")
 
@@ -145,7 +146,7 @@ def release_manager(repo: GitRepo) -> None:
     """Browse a merged local/remote tag inventory and manage each selected tag."""
     while True:
         tags, issues = release_tag_inventory(repo)
-        print("  ◆ RELEASE & TAG MANAGER ◆")
+        say("  ◆ RELEASE & TAG MANAGER ◆")
         if not tags:
             warning("No tags found in the available sources.")
         else:
@@ -157,12 +158,12 @@ def release_manager(repo: GitRepo) -> None:
                     sources.append("REMOTE")
                 if item.get("release"):
                     sources.append("GITHUB RELEASE")
-                print(f"  [{index}] {item['tag']}  •  {' + '.join(sources) if sources else 'SOURCE UNKNOWN'}")
+                say(f"  [{index}] {item['tag']}  •  {' + '.join(sources) if sources else 'SOURCE UNKNOWN'}")
         for issue in issues:
             warning(issue)
-        print("  [R] Refresh tag list")
-        print("  [0] Back")
-        choice = input(color("\n  ❯ Choose tag: ", PROMPT)).strip()
+        say("  [R] Refresh tag list")
+        say("  [0] Back")
+        choice = ask(color("\n  ❯ Choose tag: ", PROMPT)).strip()
         if choice in {"", "0"}:
             return
         if choice.lower() == "r":

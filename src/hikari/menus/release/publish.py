@@ -5,6 +5,7 @@ import shlex
 import time
 from pathlib import Path
 
+from ...ui.paint import say
 from ...core.errors import GitError
 from ...core.home import hikari_home, project_key
 from ...core.repo import GitRepo
@@ -88,13 +89,13 @@ def publish_release(repo: GitRepo, version: str, notes: str, assets, interactive
             notes_file = save_notes_file(repo, version, notes)
         except OSError:
             notes_file = None
-        print(color("  Recover manually (copy & run):", DIM))
+        say(color("  Recover manually (copy & run):", DIM))
         for line in recovery_commands(repo, version, notes_file, assets):
-            print(color(f"    {line}", DIM))
+            say(color(f"    {line}", DIM))
         if not interactive:
             return False
-        print("\n  [1] Retry now (the tag is NOT recreated)")
-        print("  [0] Back")
+        say("\n  [1] Retry now (the tag is NOT recreated)")
+        say("  [0] Back")
         if ask_choice() != "1":
             return False
         error = _try(repo, version, notes, assets, 1)
@@ -104,5 +105,5 @@ def publish_release(repo: GitRepo, version: str, notes: str, assets, interactive
         verified = False
     success(f"Release published{' and verified by gh' if verified else ' (could not re-verify)'}: {version}")
     if assets:
-        print(f"  {len(assets)} attachment(s) uploaded.")
+        say(f"  {len(assets)} attachment(s) uploaded.")
     return True

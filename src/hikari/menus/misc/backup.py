@@ -7,6 +7,7 @@ import zipfile
 from datetime import datetime
 from pathlib import Path
 
+from ...ui.paint import ask, say
 from ...core.home import hikari_home, project_key
 from ...tracking import error, success, warning
 from ...ui import spinner
@@ -27,14 +28,14 @@ def backup_rotator(root: Path) -> None:
     """Create rotated ZIP backups or safely restore a selected backup."""
     header("Backup Rotator", "ZIP backup, retention rotation + restore")
     default_dir = hikari_home() / "backups"
-    print("  [1] CREATE BACKUP")
-    print("  [2] RESTORE BACKUP")
-    print("  [Q] Cancel")
-    action = input("  Choose action: ").strip().lower()
+    say("  [1] CREATE BACKUP")
+    say("  [2] RESTORE BACKUP")
+    say("  [Q] Cancel")
+    action = ask("  Choose action: ").strip().lower()
     if action == "q" or not action:
         warning("Backup operation cancelled.")
         return
-    raw = input(f"  Backup directory [{default_dir}]: ").strip()
+    raw = ask(f"  Backup directory [{default_dir}]: ").strip()
     backup_dir = Path(raw).expanduser().resolve() if raw else default_dir
 
     key = project_key(root.resolve(), 8)
@@ -43,10 +44,10 @@ def backup_rotator(root: Path) -> None:
         if not archives:
             warning(f"No {root.name}-*.zip backups found in {backup_dir}")
             return
-        print("\n  AVAILABLE BACKUPS (newest first)")
+        say("\n  AVAILABLE BACKUPS (newest first)")
         for i, archive in enumerate(archives, 1):
-            print(f"  [{i}] {archive.name}  ({fmt_size(archive.stat().st_size)})")
-        selected = input("  Backup number [1, newest] (blank cancels): ").strip()
+            say(f"  [{i}] {archive.name}  ({fmt_size(archive.stat().st_size)})")
+        selected = ask("  Backup number [1, newest] (blank cancels): ").strip()
         if not selected:
             warning("Restore cancelled.")
             return
@@ -55,7 +56,7 @@ def backup_rotator(root: Path) -> None:
         except (ValueError, IndexError):
             warning("Invalid backup selection; nothing restored.")
             return
-        destination_raw = input(f"  Restore destination [{root}]: ").strip()
+        destination_raw = ask(f"  Restore destination [{root}]: ").strip()
         destination = Path(destination_raw).expanduser().resolve() if destination_raw else root.resolve()
         if not destination.is_dir():
             warning("Restore destination must be an existing directory; nothing restored.")
@@ -73,12 +74,12 @@ def backup_rotator(root: Path) -> None:
                 return
             files = [m for m in members if not m.is_dir()]
             existing = [destination / Path(m.filename) for m in files if (destination / Path(m.filename)).exists()]
-            print(f"\n  BACKUP   {archive}")
-            print(f"  DEST     {destination}")
-            print(f"  FILES    {len(files)}")
-            print(f"  OVERWRITE {len(existing)} existing file(s)")
+            say(f"\n  BACKUP   {archive}")
+            say(f"  DEST     {destination}")
+            say(f"  FILES    {len(files)}")
+            say(f"  OVERWRITE {len(existing)} existing file(s)")
             warning("Restore can overwrite files at the destination.")
-            confirm_text = input("  Restore backup? [y/N] ").strip().lower()
+            confirm_text = ask("  Restore backup? [y/N] ").strip().lower()
             if confirm_text not in {"y", "yes"}:
                 warning("Restore cancelled; no files changed.")
                 return
@@ -87,11 +88,12 @@ def backup_rotator(root: Path) -> None:
                 if target != destination and destination not in target.parents:
                     error("Archive path escaped destination; restore refused.")
                     return
-            for member in files:
-                target = destination / Path(member.filename)
-                target.parent.mkdir(parents=True, exist_ok=True)
-                with z.open(member, "r") as source, target.open("wb") as output:
-                    shutil.copyfileobj(source, output)
+            with spinner("Restoring files"):
+                for member in files:
+                    target = destination / Path(member.filename)
+                    target.parent.mkdir(parents=True, exist_ok=True)
+                    with z.open(member, "r") as source, target.open("wb") as output:
+                        shutil.copyfileobj(source, output)
         success(f"Restored {len(files)} file(s) from {archive.name} to {destination}")
         return
 
@@ -99,7 +101,7 @@ def backup_rotator(root: Path) -> None:
         warning("Unknown action; nothing changed.")
         return
     try:
-        keep = max(1, int(input("  Keep newest backups [5]: ").strip() or "5"))
+        keep = max(1, int(ask("  Keep newest backups [5]: ").strip() or "5"))
     except ValueError:
         keep = 5
     backup_dir.mkdir(parents=True, exist_ok=True)
@@ -115,4 +117,4 @@ def backup_rotator(root: Path) -> None:
     for old in archives[keep:]:
         old.unlink(missing_ok=True)
     success(f"Backup created: {target}")
-    print(f"  Rotation: keeping {min(keep, len(archives))} backup(s).")
+    say(f"  Rotation: keeping {min(keep, len(archives))} backup(s).")

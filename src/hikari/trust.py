@@ -5,6 +5,7 @@ import re
 import shlex
 import subprocess
 
+from .ui.paint import say
 from .core.errors import GitError
 from .tracking import error, success, warning
 from .ui import confirm
@@ -28,14 +29,14 @@ def ensure_trusted(repo) -> bool:
         if path is None:
             raise
     error(f"Git blocked this folder (dubious ownership): {path}")
-    print("  The folder belongs to another user, which is normal for Android shared storage.")
+    say("  The folder belongs to another user, which is normal for Android shared storage.")
     command = ["git", "config", "--global", "--add", "safe.directory", path]
-    print(f"  Fix: {shlex.join(command)}")
-    print("  Only accept if this folder is yours: Git will then trust its config and hooks.")
+    say(f"  Fix: {shlex.join(command)}")
+    say("  Only accept if this folder is yours: Git will then trust its config and hooks.")
     try:
         accepted = confirm("Run this fix now?")
     except EOFError:  # no terminal (GUI, pipes): never change the global config silently
-        print()
+        say()
         return False
     if not accepted:
         warning("Cancelled. Your Git configuration was not changed.")

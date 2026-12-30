@@ -1,6 +1,7 @@
 """[9] MANAGE: undo/redo and history/log."""
 from __future__ import annotations
 
+from ...ui.paint import say
 from ...core.repo import GitRepo
 from ...tracking import set_action_outcome, warning
 from ...ui import ask_choice, section
@@ -13,9 +14,9 @@ __all__ = ["OPERATION", "history_log", "manage_hub", "run", "undo_redo_manager"]
 
 def manage_hub(repo) -> None:
     """Combine recovery controls and history/log inspection."""
-    print("  [1] UNDO / REDO — review safe recovery options")
-    print("  [2] HISTORY / LOG — inspect commits, tags, and branch divergence")
-    print("  [0] Back")
+    say("  [1] UNDO / REDO — review safe recovery options")
+    say("  [2] HISTORY / LOG — inspect commits, tags, and branch divergence")
+    say("  [0] Back")
     choice = ask_choice()
     if choice in {"", "0"}:
         set_action_outcome("CANCELLED", "Returned to dashboard; no management action performed")

@@ -4,6 +4,7 @@ from __future__ import annotations
 import glob
 from pathlib import Path
 
+from ...ui.paint import ask, say
 from ...core.secrets import has_secret_content, is_secret_name
 from ...tracking import success, warning
 from ...ui import ask_choice, color, confirm
@@ -79,17 +80,17 @@ def validate_all(paths: list[Path]) -> list[Path]:
 
 def show_attachments(files: list[Path]) -> None:
     if not files:
-        print(f"  {color('ATTACHMENTS', DIM)}  (none)")
+        say(f"  {color('ATTACHMENTS', DIM)}  (none)")
         return
     total = sum(p.stat().st_size for p in files)
-    print(f"  {color('ATTACHMENTS', OCEAN_BLUE)}  {len(files)} file(s), {fmt_size(total)}")
+    say(f"  {color('ATTACHMENTS', OCEAN_BLUE)}  {len(files)} file(s), {fmt_size(total)}")
     for index, path in enumerate(files, 1):
-        print(f"    {color(f'[{index}]', DIM)} {color(path.name, BOLD + GRAY_VALUE)}  {color(fmt_size(path.stat().st_size), DIM)}  {color(str(path.parent), DIM)}")
+        say(f"    {color(f'[{index}]', DIM)} {color(path.name, BOLD + GRAY_VALUE)}  {color(fmt_size(path.stat().st_size), DIM)}  {color(str(path.parent), DIM)}")
 
 
 def _add(files: list[Path], root: Path) -> list[Path]:
-    print("  Masukkan path file (boleh pola, mis. hasil/zip/*.zip). Path relatif dihitung dari folder proyek.")
-    raw = input("  File: ")
+    say("  Masukkan path file (boleh pola, mis. hasil/zip/*.zip). Path relatif dihitung dari folder proyek.")
+    raw = ask("  File: ")
     if not raw.strip():
         return files
     try:
@@ -113,7 +114,7 @@ def _remove(files: list[Path]) -> list[Path]:
     if not files:
         warning("Belum ada lampiran.")
         return files
-    raw = input("  Nomor yang dihapus: ").strip()
+    raw = ask("  Nomor yang dihapus: ").strip()
     if not raw.isdigit() or not 1 <= int(raw) <= len(files):
         warning("Nomor tidak valid.")
         return files
@@ -127,12 +128,12 @@ def collect_attachments(root: Path, initial: list[Path] | None = None) -> list[P
     if not files and not confirm("Lampirkan file lain (aset) ke release ini?"):
         return []
     while True:
-        print()
+        say()
         show_attachments(files)
-        print("\n  [1] Add file")
-        print("  [2] Remove file")
-        print("  [3] Clear all")
-        print("  [0] Done")
+        say("\n  [1] Add file")
+        say("  [2] Remove file")
+        say("  [3] Clear all")
+        say("  [0] Done")
         choice = ask_choice()
         if choice in {"0", ""}:
             return files

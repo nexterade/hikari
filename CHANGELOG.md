@@ -1,5 +1,19 @@
 # Changelog
 
+## [3.5.0] - 2026-12-30
+
+### Added
+- One color style across the menus: cyan labels, magenta numbers and choices, bright values, dim notes.
+- Progress animation with elapsed time for Git network and GitHub calls, plus tree, hash compare, copy and restore.
+- Push plan and push report: commits, changed files, range, duration and a compare link.
+- Status report: recent commits, changed files with line counts, stashes and latest tag.
+- English README with screenshots, and `tools/screenshots.py` to regenerate them.
+
+### Changed
+- Dashboard columns are aligned and a dirty working tree is shown in magenta.
+- Credentials embedded in a remote URL are hidden in the push report.
+- ARCHITECTURE and SECURITY docs are now in English.
+
 ## [3.4.0] - 2026-12-30
 
 ### Added

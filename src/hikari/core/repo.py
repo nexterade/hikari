@@ -3,9 +3,11 @@ from __future__ import annotations
 
 import json
 import subprocess
+from contextlib import nullcontext
 from pathlib import Path
 
 from .errors import GitError
+from .progress import gh_label, git_label, waiting
 from .fsutil import inventory_lines
 from .porcelain import change_icon, count_changes, parse_porcelain
 from .versioning import detect_local_version
@@ -27,18 +29,21 @@ class GitRepo:
         return detect_local_version(self.root)
 
     def run(self, *args: str, check: bool = True, strip: bool = True) -> str:
-        proc = subprocess.run(
-            ["git", *args], cwd=self.root, text=True, capture_output=True
-        )
+        label = git_label(args)
+        with waiting(label) if label else nullcontext():
+            proc = subprocess.run(
+                ["git", *args], cwd=self.root, text=True, capture_output=True
+            )
         if check and proc.returncode:
             detail = proc.stderr.strip() or proc.stdout.strip() or "git command failed"
             raise GitError(detail)
         return proc.stdout.strip() if strip else proc.stdout
 
     def run_gh(self, *args: str) -> str:
-        proc = subprocess.run(
-            ["gh", *args], cwd=self.root, text=True, capture_output=True
-        )
+        with waiting(gh_label(args)):
+            proc = subprocess.run(
+                ["gh", *args], cwd=self.root, text=True, capture_output=True
+            )
         if proc.returncode:
             detail = proc.stderr.strip() or proc.stdout.strip() or "gh command failed"
             raise GitError(detail)
@@ -139,7 +144,7 @@ class GitRepo:
         out = ["\nREPOSITORY FILE SCAN", "=" * 56, *inventory_lines(self.root),
                f"  Git branch    {self.branch()}", f"  Remote        {self.remote() or '(not configured)'}",
                f"  Version       {version or '(not detected)'}" + (f" ({source})" if source else ""),
-               f"  Last commit   {head}", f"  Changed files {len(entries)}", "", "CHANGE SUMMARY",
+               f"  Last commit   {head}", f"  Changed files  {len(entries)}", "", "CHANGE SUMMARY",
                f"  Modified      {counts['modified']}", f"  Added         {counts['added']}",
                f"  Deleted       {counts['deleted']}", f"  Untracked     {counts['untracked']}", "", "CHANGED PATHS"]
         out.extend(f"  {line}" for line in lines) if lines else out.append("  ✓ No tracked or untracked changes detected.")

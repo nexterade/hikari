@@ -9,7 +9,7 @@ from .menus import BY_KEY, OPERATIONS
 from .snapshot import dashboard_snapshot
 from .tracking import ACTIVE_ACTION_RESULT, PENDING_DETAIL, error, set_action_outcome, warning
 from .trust import ensure_trusted
-from .ui import banner, clear_screen, footer, menu, pause
+from .ui import banner, clear_screen, footer, menu, pause, spinner
 
 
 def _target_context(repo) -> dict:
@@ -59,11 +59,13 @@ def run_wizard(repo) -> None:
     while True:
         if isinstance(repo, GitRepo) and not ensure_trusted(repo):
             return
+        with spinner("Reading project"):
+            snapshot = dashboard_snapshot(repo)
         choice = menu(
             OPERATIONS,
             is_git=isinstance(repo, GitRepo),
             has_remote=repo.has_remote() if isinstance(repo, GitRepo) else False,
-            snapshot=dashboard_snapshot(repo),
+            snapshot=snapshot,
             target_context=_target_context(repo),
             version=version,
         )

@@ -1,13 +1,16 @@
-# Keamanan HIKARI ./GIT
+# Security
 
-Versi yang diperbaiki: rilis terbaru.
+Fixes are made in the latest release.
 
-Laporkan celah lewat GitHub Security Advisory (tab Security di repo), bukan issue publik.
+Report vulnerabilities through a GitHub Security Advisory (the repository's Security tab), not a public issue.
 
-Yang perlu diketahui:
-- HIKARI tidak menyimpan kredensial GitHub; semua lewat `gh`.
-- Deteksi file rahasia hanya pola umum. Tetap pakai `.gitignore`.
-- FORCE SYNC menyimpan cadangan di `refs/hikari/backup/` dan `git stash`.
-- `hikari gui` hanya mendengarkan `127.0.0.1` dan butuh token per sesi. Siapa pun yang memegang alamat bertoken bisa
-  mengubah file dan menjalankan perintah sebagai user kamu; jangan dibagikan.
-- Tombol `# root` di GUI menjalankan `su`. Berikan izin root hanya bila memang perlu.
+Good to know:
+
+- HIKARI does not store GitHub credentials; everything goes through `gh`.
+- Secret-file detection only covers common patterns. Keep using `.gitignore`.
+- FORCE SYNC keeps a backup in `refs/hikari/backup/` and `git stash`.
+- The `safe.directory` fix makes Git trust that folder's config and hooks. Accept it only for folders you own.
+- `hikari gui` listens on `127.0.0.1` only and needs a per-session token. Anyone holding the tokenized address can
+  edit files and run commands as your user, so do not share it.
+- The `# root` button in the GUI runs `su`. Grant root only when you need it.
+- Ghost Grep reports mask lines from secret-like files; the terminal output does not.

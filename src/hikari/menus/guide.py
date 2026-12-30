@@ -1,6 +1,7 @@
 """[10] GIT GUIDE: plain-language Git/GitHub concepts and what each HIKARI button does."""
 from __future__ import annotations
 
+from ..ui.paint import say
 from ..tracking import set_action_outcome
 from ..ui import section
 from .base import Operation
@@ -57,7 +58,7 @@ def git_guide_text() -> str:
 
 def git_guide() -> None:
     section("Git guide for beginners")
-    print(git_guide_text())
+    say(git_guide_text())
 
 
 def run(repo):

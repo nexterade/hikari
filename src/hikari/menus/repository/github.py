@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import re
 
+from ...ui.paint import ask, say
 from ...core.errors import GitError
 from ...core.repo import GitRepo
 from ...tracking import error, set_action_outcome, success, warning
@@ -12,10 +13,10 @@ from .about import propose
 
 def github_repo_menu(repo) -> None:
     """Configure a GitHub repository without publishing project files implicitly."""
-    print("  [1] Create a new GitHub repository")
-    print("  [2] Connect an existing GitHub repository URL")
-    print("  [3] Change existing origin URL")
-    print("  [0] Back")
+    say("  [1] Create a new GitHub repository")
+    say("  [2] Connect an existing GitHub repository URL")
+    say("  [3] Change existing origin URL")
+    say("  [0] Back")
     choice = ask_choice()
     if choice == "0" or not choice:
         set_action_outcome("CANCELLED", "Returned to dashboard; GitHub repository configuration unchanged")
@@ -33,11 +34,11 @@ def github_repo_menu(repo) -> None:
             warning(f"An origin remote is already configured: {repo.remote()}")
             warning("Choose [3] to change it explicitly.")
             return
-        new_url = input("  New origin URL: ").strip()
+        new_url = ask("  New origin URL: ").strip()
         if not new_url or new_url.startswith("-"):
             warning("Invalid remote URL. No changes were made.")
             return
-        if input(f"  Change origin from {repo.remote()} to {new_url}? [y/N]: ").strip().lower() not in {"y", "yes"}:
+        if ask(f"  Change origin from {repo.remote()} to {new_url}? [y/N]: ").strip().lower() not in {"y", "yes"}:
             warning("Cancelled. Origin was not changed.")
             return
         repo.run("remote", "set-url", "origin", new_url)
@@ -48,12 +49,12 @@ def github_repo_menu(repo) -> None:
         return
 
     if choice == "1":
-        name = input(f"  Repository name [{repo.name}]: ").strip() or repo.name
+        name = ask(f"  Repository name [{repo.name}]: ").strip() or repo.name
         if not re.fullmatch(r"[A-Za-z0-9._-]{1,100}", name) or name in {".", ".."}:
             warning("Invalid repository name: use letters, digits, dot, dash, underscore (max 100 chars).")
             return
-        print("  Visibility: [1] Private (recommended)  [2] Public")
-        visibility = input("  ❯ ").strip()
+        say("  Visibility: [1] Private (recommended)  [2] Public")
+        visibility = ask("  ❯ ").strip()
         if visibility not in {"1", "2"}:
             warning("Cancelled. Choose visibility explicitly; no changes were made.")
             return
@@ -61,10 +62,10 @@ def github_repo_menu(repo) -> None:
         about = None
         if confirm("Suggest About description and Topics from this project's docs?"):
             about = propose(repo, ("", []))
-        print("\n  Plan: create GitHub repository and configure origin.")
+        say("\n  Plan: create GitHub repository and configure origin.")
         if about:
-            print("  Repository About will be set during creation; Topics will be applied afterward.")
-        print("  Project files will NOT be pushed by this operation.")
+            say("  Repository About will be set during creation; Topics will be applied afterward.")
+        say("  Project files will NOT be pushed by this operation.")
         if not confirm("Continue? This creates a repository on GitHub."):
             warning("Cancelled. No remote was created.")
             return
@@ -87,7 +88,7 @@ def github_repo_menu(repo) -> None:
             error(f"GitHub repository creation failed: {exc}")
         return
 
-    url = input("  Existing GitHub repository URL (HTTPS or SSH): ").strip()
+    url = ask("  Existing GitHub repository URL (HTTPS or SSH): ").strip()
     if not (url.startswith("https://github.com/") or url.startswith("git@github.com:")):
         warning("Only a GitHub HTTPS or SSH URL is accepted. No changes were made.")
         return

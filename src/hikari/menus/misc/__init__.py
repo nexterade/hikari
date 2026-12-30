@@ -3,6 +3,7 @@ from __future__ import annotations
 
 from pathlib import Path
 
+from ...ui.paint import say
 from ...tracking import error, warning
 from ...ui import ask_choice, color
 from ...ui.term import color_enabled, panel_width
@@ -40,17 +41,17 @@ def _print_tools() -> None:
         row = f"  {color('[' + key + ']', PROMPT)} {icon}{gap}{color(name.ljust(width), BOLD + VALUE_WHITE)}"
         detail = f"{color('>>', OCEAN_BLUE)} {color(desc, DIM)}"
         if narrow:
-            print(f"{row}\n{' ' * (_NAME_COLUMN - 1)}{detail}")
+            say(f"{row}\n{' ' * (_NAME_COLUMN - 1)}{detail}")
         else:
-            print(f"{row}  {detail}")
-    print(f"  {color('[Q]', OCEAN_BLUE)}  {color('Back to Git/GitHub console', BOLD + VALUE_WHITE)}")
+            say(f"{row}  {detail}")
+    say(f"  {color('[Q]', OCEAN_BLUE)}  {color('Back to Git/GitHub console', BOLD + VALUE_WHITE)}")
 
 
 def miscellaneous(root: Path) -> None:
     """Native HIKARI hybrid of the useful Semut/YookAI file utilities."""
     while True:
         header("Miscellaneous", "HIKARI utility lab — project files, folders & integrity")
-        print(color("  TARGET", OCEAN_BLUE) + f"  {root}")
+        say(color("  TARGET", OCEAN_BLUE) + f"  {root}")
         _print_tools()
         choice = ask_choice().lower()
         if choice == "q":

@@ -8,6 +8,9 @@ from hikari.core.errors import GitError
 from hikari.menus import OPERATIONS
 from hikari.menus.misc import grep
 from hikari.menus.repository import about
+from importlib import import_module
+
+paint_module = import_module("hikari.ui.paint")
 
 
 def test_about_comes_from_project_docs(tmp_path):
@@ -112,3 +115,42 @@ def test_every_source_language_is_suggested(tmp_path):
                  "run.sh", "style.css", "Main.java"):
         (tmp_path / name).write_text("x\n", encoding="utf-8")
     assert {"python", "shell", "css", "java"} <= {t.name for t in propose_topics(tmp_path) if t.selected}
+
+
+def test_painter_never_changes_the_text(monkeypatch):
+    from hikari.ui import paint, strip_ansi
+    monkeypatch.setattr(paint_module, "color_enabled", lambda: True)
+    monkeypatch.setattr("hikari.ui.term.color_enabled", lambda: True)
+    for text in ("PROJECT STATUS\n" + "=" * 20, "  Working tree  DIRTY (3 changed path(s))", "  [1] Summary   [2] Logs",
+                 "  Commit + push? [y/N] ", "✓ Synced 4 file(s).", "  • 8b6fdab feat: +12 -3 v3.4.0", "  Tag : v1.0.0", ""):
+        assert strip_ansi(paint(text)) == text
+    assert "\x1b" in paint("  [1] Yes")
+
+
+def test_progress_hook_wraps_slow_calls_only(repo, monkeypatch):
+    from contextlib import contextmanager
+    from hikari.core import progress
+    seen = []
+
+    @contextmanager
+    def fake(label):
+        seen.append(label)
+        yield
+
+    monkeypatch.setattr(progress, "_factory", fake)
+    repo.run("status")
+    repo.run("fetch", "--all")
+    assert seen == ["Fetching origin"]
+
+
+def test_push_report_lists_commits_and_hides_credentials(repo, tmp_path, feed, capsys):
+    from hikari.core.report import safe_url, status_detail_text
+    from hikari.menus.push import push_interactive
+    bare = tmp_path / "origin.git"
+    repo.run("init", "--bare", "-q", str(bare))
+    repo.run("remote", "add", "origin", str(bare))
+    push_interactive(repo)
+    out = capsys.readouterr().out
+    assert "PUSH PLAN" in out and "PUSH REPORT" in out and "initial" in out
+    assert safe_url("https://user:token@github.com/a/b") == "https://github.com/a/b"
+    assert "RECENT COMMITS" in status_detail_text(repo)

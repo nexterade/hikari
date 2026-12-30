@@ -1,6 +1,7 @@
 """[11] TROUBLESHOOT: read-only diagnosis for Git repositories and plain local folders."""
 from __future__ import annotations
 
+from ..ui.paint import say
 from ..core.local import local_troubleshoot_text
 from ..core.repo import GitRepo
 from ..tracking import set_action_outcome
@@ -16,7 +17,7 @@ def troubleshoot(repo: GitRepo) -> None:
     remote = repo.remote()
     status = repo.status_porcelain()
     upstream = repo.run("rev-parse", "--abbrev-ref", "--symbolic-full-name", "@{u}", check=False)
-    print(f"Project: {repo.name} | Branch: {branch} | Remote: {remote or '(none)'}")
+    say(f"Project: {repo.name} | Branch: {branch} | Remote: {remote or '(none)'}")
     if status:
         findings.append(("Working tree has uncommitted changes", "Review STATUS/SCAN; commit or stash important edits before integrating remote changes."))
     else:
@@ -43,8 +44,8 @@ def troubleshoot(repo: GitRepo) -> None:
             if not common:
                 findings.append(("Local and remote histories may be unrelated", "Do not force-push. Verify both histories matter, create a backup branch, then consider a deliberate merge with --allow-unrelated-histories."))
     for index, (title, advice) in enumerate(findings, 1):
-        print(f"\n[{index}] {title}\n    Next: {advice}")
-    print("\nSafety: diagnosis is read-only. HIKARI has not merged, reset, rebased, deleted, or pushed anything.")
+        say(f"\n[{index}] {title}\n    Next: {advice}")
+    say("\nSafety: diagnosis is read-only. HIKARI has not merged, reset, rebased, deleted, or pushed anything.")
 
 
 def run(repo):
@@ -53,7 +54,7 @@ def run(repo):
         set_action_outcome("SUCCESS", "Read-only Git diagnosis displayed; no repository changes made")
     else:
         section("Auto troubleshoot — local project (read-only)")
-        print(local_troubleshoot_text(repo.root))
+        say(local_troubleshoot_text(repo.root))
         set_action_outcome("SUCCESS", "Read-only local diagnosis displayed; nothing was changed")
     return repo
 

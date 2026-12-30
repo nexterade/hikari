@@ -1,6 +1,7 @@
 """[7] REPOSITORY: local Git initialization and GitHub repository configuration."""
 from __future__ import annotations
 
+from ...ui.paint import say
 from ...core.repo import GitRepo
 from ...tracking import set_action_outcome, success, warning
 from ...ui import ask_choice, confirm, spinner
@@ -14,10 +15,10 @@ __all__ = ["OPERATION", "github_repo_menu", "repository_hub", "run", "update_abo
 
 def repository_hub(repo):
     """Combine local Git initialization and GitHub repository configuration."""
-    print("  [1] Initialize local Git history (does not upload files)")
-    print("  [2] Create/connect/change GitHub repository")
-    print("  [3] GitHub About: description and topics")
-    print("  [0] Back")
+    say("  [1] Initialize local Git history (does not upload files)")
+    say("  [2] Create/connect/change GitHub repository")
+    say("  [3] GitHub About: description and topics")
+    say("  [0] Back")
     choice = ask_choice()
     if choice in {"", "0"}:
         set_action_outcome("CANCELLED", "Returned to dashboard; repository unchanged")

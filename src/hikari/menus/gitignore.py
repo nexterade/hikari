@@ -3,6 +3,7 @@ from __future__ import annotations
 
 from pathlib import Path
 
+from ..ui.paint import ask, say
 from ..core.gitignore import recommended_gitignore
 from ..tracking import error, success, warning
 from ..ui import ask_choice, confirm, section
@@ -17,15 +18,15 @@ def offer_project_gitignore(root: Path, project_name: str) -> None:
         return
 
     content = recommended_gitignore(root)
-    print()
-    print('No .gitignore detected.')
-    print()
-    print(f'Generate "{project_name}" recommended .gitignore?')
-    print()
-    print("  [1] Yes")
-    print("  [2] Show preview")
-    print("  [0] Skip")
-    choice = input("  ❯ ").strip()
+    say()
+    say('No .gitignore detected.')
+    say()
+    say(f'Generate "{project_name}" recommended .gitignore?')
+    say()
+    say("  [1] Yes")
+    say("  [2] Show preview")
+    say("  [0] Skip")
+    choice = ask("  ❯ ").strip()
 
     if choice == "1":
         path.write_text(content, encoding="utf-8")
@@ -46,12 +47,12 @@ def gitignore_menu(root: Path, project_name: str) -> None:
     """Manage the target project's .gitignore without overwriting it silently."""
     path = root / ".gitignore"
     if path.exists():
-        print("  ✓ Existing .gitignore detected.")
-        print()
-        print("  [1] View")
-        print("  [2] Scan / validate")
-        print("  [3] Replace with recommended")
-        print("  [0] Back")
+        say("  ✓ Existing .gitignore detected.")
+        say()
+        say("  [1] View")
+        say("  [2] Scan / validate")
+        say("  [3] Replace with recommended")
+        say("  [0] Back")
         choice = ask_choice()
         if choice == "1":
             section(".gitignore")
@@ -77,13 +78,13 @@ def gitignore_menu(root: Path, project_name: str) -> None:
                 warning("Replacement cancelled. Existing .gitignore was preserved.")
         return
 
-    print("  No .gitignore detected.")
-    print()
-    print(f'  Generate "{project_name}" recommended .gitignore?')
-    print()
-    print("  [1] Yes")
-    print("  [2] Show preview")
-    print("  [0] Skip")
+    say("  No .gitignore detected.")
+    say()
+    say(f'  Generate "{project_name}" recommended .gitignore?')
+    say()
+    say("  [1] Yes")
+    say("  [2] Show preview")
+    say("  [0] Skip")
     choice = ask_choice()
     content = recommended_gitignore(root)
     if choice == "1":

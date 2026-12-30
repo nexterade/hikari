@@ -4,6 +4,7 @@ from __future__ import annotations
 import json
 import re
 
+from ...ui.paint import ask, say
 from ...core.about import MAX_DESCRIPTION, MAX_TOPICS, Topic, normalize_topic, propose_description, propose_topics, shorten
 from ...core.errors import GitError
 from ...core.repo import GitRepo
@@ -39,15 +40,15 @@ def fetch_about(repo: GitRepo, slug: str) -> tuple[str, list[str]]:
 def choose_description(current: str, suggested: str, source: str) -> str:
     section("Description")
     if current:
-        print(f"  Current  : {color(current, DIM)}")
+        say(f"  Current  : {color(current, DIM)}")
     if suggested:
-        print(f"  Suggested: {color(suggested, BOLD + VALUE_WHITE)}")
-        print(f"             {color('from ' + source, DIM)}")
+        say(f"  Suggested: {color(suggested, BOLD + VALUE_WHITE)}")
+        say(f"             {color('from ' + source, DIM)}")
     else:
         warning("No description found in the project docs. Type one, or press ENTER to skip.")
     keep = " / [k] keep current" if current and suggested else ""
     default = "use suggestion" if suggested else "keep current"
-    raw = input(f"  [ENTER] {default}{keep} / or type your own: ").strip()
+    raw = ask(f"  [ENTER] {default}{keep} / or type your own: ").strip()
     if keep and raw.lower() == "k":
         return current
     if not raw:
@@ -71,11 +72,11 @@ def choose_topics(proposal: list[Topic], current: list[str]) -> list[str]:
             why = reasons.get(name, "added by you")
             if name in current:
                 why = "on GitHub" + (f", {reasons[name]}" if name in reasons else "")
-            print(f"  {number:>2} {box} {label}  {color(why, DIM)}")
-        print(color(f"  {len(checked)}/{MAX_TOPICS} selected", DIM))
-        print("  Numbers toggle (2 5 7) · a = all · n = none · ENTER = done")
-        print("  Add your own: type or paste names, e.g. termux android or #hikari #git")
-        raw = input("  ❯ ").strip()
+            say(f"  {number:>2} {box} {label}  {color(why, DIM)}")
+        say(color(f"  {len(checked)}/{MAX_TOPICS} selected", DIM))
+        say("  Numbers toggle (2 5 7) · a = all · n = none · ENTER = done")
+        say("  Add your own: type or paste names, e.g. termux android or #hikari #git")
+        raw = ask("  ❯ ").strip()
         if not raw:
             if len(checked) <= MAX_TOPICS:
                 return [name for name in names if name in checked]
@@ -105,16 +106,16 @@ def choose_topics(proposal: list[Topic], current: list[str]) -> list[str]:
 
 def report(before: tuple[str, list[str]], after: tuple[str, list[str]]) -> None:
     section("Before → After")
-    print(color("  BEFORE", DIM))
-    print(color(f"    Description: {before[0] or '(empty)'}", DIM))
-    print(color(f"    Topics     : {', '.join(before[1]) or '(none)'}", DIM))
-    print(color("  AFTER", ACCENT))
-    print(f"    Description: {after[0] or '(empty)'}")
-    print(f"    Topics     : {', '.join(after[1]) or '(none)'}")
+    say(color("  BEFORE", DIM))
+    say(color(f"    Description: {before[0] or '(empty)'}", DIM))
+    say(color(f"    Topics     : {', '.join(before[1]) or '(none)'}", DIM))
+    say(color("  AFTER", ACCENT))
+    say(f"    Description: {after[0] or '(empty)'}")
+    say(f"    Topics     : {', '.join(after[1]) or '(none)'}")
     added = [t for t in after[1] if t not in before[1]]
     removed = [t for t in before[1] if t not in after[1]]
-    print(f"    Added      : {', '.join(added) or '-'}")
-    print(f"    Removed    : {', '.join(removed) or '-'}")
+    say(f"    Added      : {', '.join(added) or '-'}")
+    say(f"    Removed    : {', '.join(removed) or '-'}")
 
 
 def propose(repo, current: tuple[str, list[str]]) -> tuple[str, list[str]]:
@@ -149,7 +150,7 @@ def update_about(repo) -> None:
         args += ["--remove-topic", ",".join(removed)]
     if not args:
         set_action_outcome("SUCCESS", "GitHub About already up to date")
-        print("\n  Nothing to change.")
+        say("\n  Nothing to change.")
         return
     if not confirm(f"Apply these changes to {slug}?"):
         warning("Cancelled. Nothing was changed on GitHub.")

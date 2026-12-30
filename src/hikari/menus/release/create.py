@@ -1,6 +1,7 @@
 """Create a release: pick a version, build notes, tag, push and publish."""
 from __future__ import annotations
 
+from ...ui.paint import ask, say
 from ...core.errors import GitError
 from ...core.release import SEMVER, build_changelog_notes, build_release_notes, changelog_diagnosis, next_version
 from ...core.repo import GitRepo
@@ -46,9 +47,9 @@ def release_interactive(
     local_current, local_source = repo.local_version()
     current_version = local_current
     if current_version:
-        print(f"  {color('CURRENT VERSION', DIM)}  {current_version}  {color(f'[{local_source}]', DIM)}")
+        say(f"  {color('CURRENT VERSION', DIM)}  {current_version}  {color(f'[{local_source}]', DIM)}")
     else:
-        print(f"  {color('CURRENT VERSION', DIM)}  (not detected — first release)")
+        say(f"  {color('CURRENT VERSION', DIM)}  (not detected — first release)")
 
     if version:
         target_version = version if version.startswith("v") else f"v{version}"
@@ -58,18 +59,18 @@ def release_interactive(
             return
         target_version = current_version
     elif custom:
-        typed = input("  Custom target version (e.g. v1.2.3): ").strip()
+        typed = ask("  Custom target version (e.g. v1.2.3): ").strip()
         target_version = parse_version(typed)
     elif yes:
         target_version = next_version(current_version, "patch") if current_version else "v0.1.0"
     else:
         if current_version:
-            print(f"\n  [1] Release current version ({current_version})")
-            print("  [2] Custom version")
+            say(f"\n  [1] Release current version ({current_version})")
+            say("  [2] Custom version")
         else:
-            print("\n  [1] First release — start at v0.1.0")
-            print("  [2] Custom first-release version")
-        print("  [0] Cancel")
+            say("\n  [1] First release — start at v0.1.0")
+            say("  [2] Custom first-release version")
+        say("  [0] Cancel")
         choice = ask_choice()
         if choice == "0" or not choice:
             warning("Release cancelled. No changes were made.")
@@ -77,7 +78,7 @@ def release_interactive(
         if choice == "1":
             target_version = current_version or "v0.1.0"
         elif choice == "2":
-            typed = input("  Custom version (e.g. v1.2.3): ").strip()
+            typed = ask("  Custom version (e.g. v1.2.3): ").strip()
             target_version = parse_version(typed)
         else:
             warning("Unknown choice. Release cancelled.")
@@ -89,7 +90,7 @@ def release_interactive(
     remote_tag = has_remote and repo.remote_tag_exists(target_version)
     if has_remote and repo.github_release_exists(target_version):
         warning(f"GitHub Release {target_version} already exists. Refusing to create a duplicate.")
-        print(color("    To add files to it: gh release upload " + target_version + " <files...> --clobber", DIM))
+        say(color("    To add files to it: gh release upload " + target_version + " <files...> --clobber", DIM))
         return
     resume = local_tag or remote_tag
     if resume:
@@ -97,8 +98,8 @@ def release_interactive(
         if not has_remote:
             warning(f"Tag {target_version} already exists locally. Refusing duplicate/overwrite release.")
             return
-        print(f"\n  {color('RESUME', OCEAN_BLUE)}  tag {target_version} exists but has no GitHub Release yet")
-        print(f"    local tag: {'yes' if local_tag else 'no'}   remote tag: {'yes' if remote_tag else 'no'}   GitHub Release: missing")
+        say(f"\n  {color('RESUME', OCEAN_BLUE)}  tag {target_version} exists but has no GitHub Release yet")
+        say(f"    local tag: {'yes' if local_tag else 'no'}   remote tag: {'yes' if remote_tag else 'no'}   GitHub Release: missing")
         if local_tag and repo.run("rev-list", "-n", "1", target_version, check=False) != repo.run("rev-parse", "HEAD", check=False):
             warning(f"Tag {target_version} does not point at the current HEAD; the Release will describe the tag, not HEAD.")
         if yes:
@@ -131,12 +132,12 @@ def release_interactive(
         notes_source = "commit-derived draft (not found in changelog)"
         warning(f"No changelog entry for {target_version}; using a visible draft from {len(commits)} commit(s).")
         for line in changelog_diagnosis(repo.root, target_version):
-            print(color(f"    {line}", DIM))
+            say(color(f"    {line}", DIM))
 
-    print(f"\n  {color('CURRENT', DIM)}  {current_version or '(not detected — first release)'}")
-    print(f"  {color('TARGET', OCEAN_BLUE)}   {color(target_version, BOLD + GRAY_VALUE)}")
-    print(f"  {color('COMMITS', DIM)}  {len(commits)}")
-    print(f"  {color('NOTES SOURCE', DIM)}  {notes_source}")
+    say(f"\n  {color('CURRENT', DIM)}  {current_version or '(not detected — first release)'}")
+    say(f"  {color('TARGET', OCEAN_BLUE)}   {color(target_version, BOLD + GRAY_VALUE)}")
+    say(f"  {color('COMMITS', DIM)}  {len(commits)}")
+    say(f"  {color('NOTES SOURCE', DIM)}  {notes_source}")
     if not yes:
         selected_notes = release_notes_preview(repo, target_version, notes)
         if selected_notes is None:
@@ -150,7 +151,7 @@ def release_interactive(
         warning("No remote configured; attachments are ignored (nothing is uploaded to GitHub).")
         attachments = []
     if attachments:
-        print()
+        say()
         show_attachments(attachments)
     if has_remote:
         extra = f" + {len(attachments)} attachment(s)" if attachments else ""
@@ -207,6 +208,6 @@ def release_interactive(
                 repo.push_tag(target_version)
         except GitError as exc:
             warning(f"Could not push tag {target_version}: {exc}")
-            print(color(f"    The local tag is kept. Run RELEASE → Create again and choose the same version to retry the push.", DIM))
+            say(color(f"    The local tag is kept. Run RELEASE → Create again and choose the same version to retry the push.", DIM))
             return
     publish_release(repo, target_version, notes, attachments, interactive=not yes)

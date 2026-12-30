@@ -5,6 +5,7 @@ import hashlib
 import os
 from pathlib import Path
 
+from ...ui.paint import ask, say
 from ...core.constants import SKIP_DIRS
 from ...ui import color
 from ...ui.theme import DIM, OCEAN_BLUE
@@ -39,14 +40,14 @@ def file_digest(path: Path, algorithm: str = "sha256") -> str:
 
 
 def pause() -> None:
-    input(color("\n  Press ENTER to return to Miscellaneous... ", DIM))
+    ask(color("\n  Press ENTER to return to Miscellaneous... ", DIM))
 
 
 def header(title: str, desc: str) -> None:
-    print()
-    print(color("┌─ " + title.upper(), OCEAN_BLUE) + color(" ─────────────────────────────────────────", DIM))
-    print(color("│ ", OCEAN_BLUE) + color(desc, DIM))
-    print(color("└────────────────────────────────────────────────────────────", OCEAN_BLUE))
+    say()
+    say(color("┌─ " + title.upper(), OCEAN_BLUE) + color(" ─────────────────────────────────────────", DIM))
+    say(color("│ ", OCEAN_BLUE) + color(desc, DIM))
+    say(color("└────────────────────────────────────────────────────────────", OCEAN_BLUE))
 
 
 def validate_dirs(a: Path, b: Path) -> tuple[Path, Path]:

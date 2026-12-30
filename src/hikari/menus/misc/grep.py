@@ -6,6 +6,7 @@ import re
 from datetime import datetime
 from pathlib import Path
 
+from ...ui.paint import ask, say
 from ...core.home import hikari_home
 from ...core.secrets import has_secret_content, is_secret_name
 from ...tracking import error, success, warning
@@ -74,15 +75,15 @@ def search(root: Path, rx: re.Pattern, limit: int) -> tuple[list[dict], bool]:
 def _print_results(files: list[dict], rx: re.Pattern) -> None:
     separator = color("  " + rule(panel_width() - 2), GRAY_BORDER)
     for item in files:
-        print(separator)
-        print(f"  📄 {color(item['path'], OCEAN_BLUE)}  {color(str(len(item['matches'])) + ' match(es)', DIM)}")
+        say(separator)
+        say(f"  📄 {color(item['path'], OCEAN_BLUE)}  {color(str(len(item['matches'])) + ' match(es)', DIM)}")
         width = len(str(item["matches"][-1]["line"]))
         for hit in item["matches"]:
-            print(f"     {color(str(hit['line']).rjust(width) + ' │', GRAY_BORDER)} {_highlight(hit['text'], rx)}")
-    print(separator)
-    print(f"\n  {color('FILES FOUND', BOLD + VALUE_WHITE)} ({len(files)})")
+            say(f"     {color(str(hit['line']).rjust(width) + ' │', GRAY_BORDER)} {_highlight(hit['text'], rx)}")
+    say(separator)
+    say(f"\n  {color('FILES FOUND', BOLD + VALUE_WHITE)} ({len(files)})")
     for item in files:
-        print(f"  📄 {color(item['path'], OCEAN_BLUE)}  {color('×' + str(len(item['matches'])), DIM)}")
+        say(f"  📄 {color(item['path'], OCEAN_BLUE)}  {color('×' + str(len(item['matches'])), DIM)}")
 
 
 def _fenced(lines: list[str]) -> list[str]:
@@ -124,17 +125,17 @@ def write_reports(folder: Path, root: Path, pattern: str, regex: bool, files: li
 
 def ghost_grep(root: Path) -> None:
     header("Ghost Grep", "Smart project-wide pattern search")
-    pattern = input("  Pattern: ").strip()
+    pattern = ask("  Pattern: ").strip()
     if not pattern:
         warning("Empty pattern.")
         return
-    regex = input("  Regex mode? [y/N]: ").strip().lower() in {"y", "yes"}
+    regex = ask("  Regex mode? [y/N]: ").strip().lower() in {"y", "yes"}
     try:
         rx = re.compile(pattern if regex else re.escape(pattern), re.I)
     except re.error as exc:
         error(f"Invalid regex: {exc}")
         return
-    limit_raw = input("  Max results [300]: ").strip()
+    limit_raw = ask("  Max results [300]: ").strip()
     try:
         limit = max(1, int(limit_raw or "300"))
     except ValueError:
@@ -146,17 +147,17 @@ def ghost_grep(root: Path) -> None:
         success("Found 0 match(es).")
         return
     _print_results(files, rx)
-    print()
+    say()
     success(f"Found {total} match(es) in {len(files)} file(s)." + (" Result limit reached." if truncated else ""))
 
     default = hikari_home() / "reports" / "grep"
-    print(color(f"  Default report folder: {default}", DIM))
-    answer = input("  Save .json + .md [ENTER = default, - = skip, or type a folder]: ").strip()
+    say(color(f"  Default report folder: {default}", DIM))
+    answer = ask("  Save .json + .md [ENTER = default, - = skip, or type a folder]: ").strip()
     if answer == "-":
         return
     folder = Path(answer).expanduser() if answer else default
     if not folder.is_absolute():
         folder = Path(root) / folder
     json_path, md_path = write_reports(folder, Path(root).resolve(), pattern, regex, files, truncated)
-    print(f"  📄 {color(str(json_path), OCEAN_BLUE)}")
-    print(f"  📄 {color(str(md_path), OCEAN_BLUE)}")
+    say(f"  📄 {color(str(json_path), OCEAN_BLUE)}")
+    say(f"  📄 {color(str(md_path), OCEAN_BLUE)}")

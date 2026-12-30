@@ -4,6 +4,7 @@ from __future__ import annotations
 import json
 import subprocess
 
+from ..ui.paint import ask, say
 from ..core.errors import GitError
 from ..core.home import hikari_home, project_key
 from ..core.repo import GitRepo
@@ -45,7 +46,7 @@ def artifact_dir(repo: GitRepo, run_id: str):
 
 
 def _pick(items: list, prompt: str):
-    choice = input(f"\n  {prompt} (blank = back): ").strip()
+    choice = ask(f"\n  {prompt} (blank = back): ").strip()
     if choice.isdigit() and 1 <= int(choice) <= len(items):
         return items[int(choice) - 1]
     if choice:
@@ -55,10 +56,10 @@ def _pick(items: list, prompt: str):
 
 def run_menu(repo: GitRepo, run: dict) -> None:
     run_id = str(run["databaseId"])
-    print(f"\n  {run_line(run)}")
-    print("  [1] Summary   [2] Failed logs   [3] Watch live")
-    print("  [4] Re-run    [5] Re-run failed [6] Cancel")
-    print("  [7] Download artifacts   [0] Back")
+    say(f"\n  {run_line(run)}")
+    say("  [1] Summary   [2] Failed logs   [3] Watch live")
+    say("  [4] Re-run    [5] Re-run failed [6] Cancel")
+    say("  [7] Download artifacts   [0] Back")
     choice = ask_choice()
     if choice in {"1", "2"}:
         print(repo.run_gh("run", "view", run_id, *(("--log-failed",) if choice == "2" else ())) or "  (nothing to show)")
@@ -85,15 +86,15 @@ def trigger_menu(repo: GitRepo) -> None:
         warning("No workflows found (.github/workflows is empty or not pushed yet).")
         return
     for index, item in enumerate(workflows, 1):
-        print(f"  [{index}] {item.get('name')}  {color(item.get('path', ''), DIM)}")
+        say(f"  [{index}] {item.get('name')}  {color(item.get('path', ''), DIM)}")
     workflow = _pick(workflows, "Workflow number")
     if not workflow:
         return
     default = repo.branch()
-    ref = input(f"  Branch or tag [{default}]: ").strip() or default
+    ref = ask(f"  Branch or tag [{default}]: ").strip() or default
     inputs: list[str] = []
     while True:
-        pair = input("  Input key=value (blank = done): ").strip()
+        pair = ask("  Input key=value (blank = done): ").strip()
         if not pair:
             break
         if "=" not in pair:
@@ -109,9 +110,9 @@ def trigger_menu(repo: GitRepo) -> None:
 
 
 def actions_hub(repo: GitRepo) -> None:
-    print("  [1] Recent runs (logs, re-run, cancel, artifacts)")
-    print("  [2] Run a workflow")
-    print("  [0] Back")
+    say("  [1] Recent runs (logs, re-run, cancel, artifacts)")
+    say("  [2] Run a workflow")
+    say("  [0] Back")
     choice = ask_choice()
     if choice in {"", "0"}:
         set_action_outcome("CANCELLED", "Returned to dashboard; no action performed")
@@ -122,7 +123,7 @@ def actions_hub(repo: GitRepo) -> None:
             warning("No workflow runs found.")
             return
         for index, run in enumerate(runs, 1):
-            print(f"  [{index}] {run_line(run)}")
+            say(f"  [{index}] {run_line(run)}")
         run = _pick(runs, "Run number")
         if run:
             run_menu(repo, run)

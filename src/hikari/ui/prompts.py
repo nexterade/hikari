@@ -1,13 +1,14 @@
 """Interactive prompts shared by every menu."""
 from __future__ import annotations
 
+from .paint import paint
 from .term import color
 from .theme import DIM, PROMPT
 
 
 def confirm(prompt: str) -> bool:
     """Ask a yes/no question. Anything except y/yes is NO (risky actions default to N)."""
-    return input(f"  {prompt} {color('[y/N]', DIM)} ").strip().lower() in {"y", "yes"}
+    return input(paint(f"  {prompt} [y/N] ")).strip().lower() in {"y", "yes"}
 
 
 def ask_choice() -> str:

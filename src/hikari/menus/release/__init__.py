@@ -1,6 +1,7 @@
 """[6] RELEASE: create releases, or manage GitHub Releases and Git tags."""
 from __future__ import annotations
 
+from ...ui.paint import say
 from ...core.repo import GitRepo
 from ...tracking import set_action_outcome, warning
 from ...ui import ask_choice, section
@@ -13,15 +14,15 @@ __all__ = ["OPERATION", "release_hub", "release_interactive", "release_manager",
 
 def release_hub(repo) -> None:
     """Combine release creation and release/tag maintenance under dashboard menu 6."""
-    print("  [1] Create a release (version tag + optional GitHub Release)")
-    print("  [2] Manage GitHub Releases and Git tags")
-    print("  [0] Back")
+    say("  [1] Create a release (version tag + optional GitHub Release)")
+    say("  [2] Manage GitHub Releases and Git tags")
+    say("  [0] Back")
     choice = ask_choice()
     if choice in {"", "0"}:
         set_action_outcome("CANCELLED", "Returned to dashboard; no release action performed")
         return
     if choice == "1":
-        print("  A release marks a version with a Git tag and may publish release notes to GitHub.")
+        say("  A release marks a version with a Git tag and may publish release notes to GitHub.")
         release_interactive(repo)
     elif choice == "2":
         if not isinstance(repo, GitRepo):

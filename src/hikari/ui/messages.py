@@ -4,10 +4,12 @@ from __future__ import annotations
 import os
 import sys
 import threading
+import time
 from contextlib import contextmanager
 
-from .term import color, panel_width, rule, visible_len
-from .theme import BORDER, BRAND, GRAY_BORDER, GRAY_VALUE, IDENTITY, OCEAN_BLUE, OCEAN_BOLD, SEP
+from .paint import paint
+from .term import color, panel_width, rule
+from .theme import BORDER, BRAND, GRAY_BORDER, GRAY_VALUE, IDENTITY, OCEAN_BLUE, OCEAN_BOLD, PURPLE_BOLD, SEP
 
 
 def section(title: str) -> None:
@@ -15,31 +17,45 @@ def section(title: str) -> None:
 
 
 def success(message: str) -> None:
-    print(f"{color('✓', OCEAN_BLUE)} {message}")
+    print(f"{color('✓', OCEAN_BOLD)} {paint(message)}")
 
 
 def warning(message: str) -> None:
-    print(f"{color('⚠', OCEAN_BLUE)} {message}")
+    print(f"{color('⚠', PURPLE_BOLD)} {paint(message)}")
 
 
 def error(message: str) -> None:
-    print(f"{color('✗', OCEAN_BLUE)} {message}")
+    print(f"{color('✗', PURPLE_BOLD)} {paint(message)}")
 
 
 _FRAMES = ("⠋", "⠙", "⠹", "⠸", "⠼", "⠴", "⠦", "⠧", "⠇", "⠏")
 
 
+_active = False
+
+
 @contextmanager
 def spinner(message: str):
-    """Animated progress line on a TTY; silent when piped or when NO_COLOR is set."""
-    animated = sys.stdout.isatty() and not os.environ.get("NO_COLOR")
+    """Animated progress line with elapsed time on a TTY; silent when piped or with NO_COLOR.
+
+    Nested spinners stay silent, so the outer one owns the line.
+    """
+    global _active
+    animated = sys.stdout.isatty() and not os.environ.get("NO_COLOR") and not _active
     stop = threading.Event()
     thread = None
     if animated:
+        _active = True
+        started = time.monotonic()
+
         def animate():
             i = 0
             while not stop.is_set():
-                print(f"\r{color(_FRAMES[i % len(_FRAMES)], OCEAN_BLUE)} {message}", end="", flush=True)
+                waited = int(time.monotonic() - started)
+                clock = color(f" {waited}s", GRAY_VALUE) if waited else ""
+                dots = "." * (i // 4 % 4)
+                print(f"\r\033[2K{color(_FRAMES[i % len(_FRAMES)], PURPLE_BOLD)} {color(message, OCEAN_BOLD)}"
+                      f"{color(dots, OCEAN_BLUE)}{clock}", end="", flush=True)
                 i += 1
                 stop.wait(0.08)
 
@@ -51,7 +67,8 @@ def spinner(message: str):
         stop.set()
         if thread is not None:
             thread.join(timeout=0.2)
-            print("\r" + " " * (visible_len(message) + 4) + "\r", end="", flush=True)
+            print("\r\033[2K", end="", flush=True)
+            _active = False
 
 
 def footer() -> None:
