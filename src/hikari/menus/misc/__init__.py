@@ -7,7 +7,7 @@ from ...ui.paint import say
 from ...tracking import error, warning
 from ...ui import ask_choice, color
 from ...ui.term import color_enabled, panel_width
-from ...ui.theme import BOLD, DIM, OCEAN_BLUE, PROMPT, VALUE_WHITE
+from ...ui.theme import BOLD, DIM, ACCENT, PROMPT, TEXT
 from ..base import Operation
 from ._util import header, pause
 from .backup import backup_rotator
@@ -38,20 +38,20 @@ def _print_tools() -> None:
     for key, (icon, name, desc, _) in TOOLS.items():
         # Emoji widths differ between terminals, so jump to a fixed column instead of counting.
         gap = f"\033[{_NAME_COLUMN}G" if color_enabled() else " "
-        row = f"  {color('[' + key + ']', PROMPT)} {icon}{gap}{color(name.ljust(width), BOLD + VALUE_WHITE)}"
-        detail = f"{color('>>', OCEAN_BLUE)} {color(desc, DIM)}"
+        row = f"  {color('[' + key + ']', PROMPT)} {icon}{gap}{color(name.ljust(width), BOLD + TEXT)}"
+        detail = f"{color('>>', ACCENT)} {color(desc, DIM)}"
         if narrow:
             say(f"{row}\n{' ' * (_NAME_COLUMN - 1)}{detail}")
         else:
             say(f"{row}  {detail}")
-    say(f"  {color('[Q]', OCEAN_BLUE)}  {color('Back to Git/GitHub console', BOLD + VALUE_WHITE)}")
+    say(f"  {color('[Q]', ACCENT)}  {color('Back to Git/GitHub console', BOLD + TEXT)}")
 
 
 def miscellaneous(root: Path) -> None:
     """Native HIKARI hybrid of the useful Semut/YookAI file utilities."""
     while True:
         header("Miscellaneous", "HIKARI utility lab — project files, folders & integrity")
-        say(color("  TARGET", OCEAN_BLUE) + f"  {root}")
+        say(color("  TARGET", ACCENT) + f"  {root}")
         _print_tools()
         choice = ask_choice().lower()
         if choice == "q":

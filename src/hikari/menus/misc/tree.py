@@ -6,7 +6,7 @@ from pathlib import Path
 
 from ...ui.paint import say
 from ...ui import color, spinner
-from ...ui.theme import BOLD, DIM, OCEAN_BLUE
+from ...ui.theme import BOLD, DIM, ACCENT
 from ._util import header, walk_files
 
 
@@ -49,9 +49,9 @@ def tree_printer(root: Path) -> None:
                 elif package.is_file():
                     imported.add(package.relative_to(root).as_posix())
     orphans = [p.relative_to(root).as_posix() for p in pyfiles if p.name != "__init__.py" and p.relative_to(root).as_posix() not in imported]
-    say("\n" + color("Dependency audit", BOLD + OCEAN_BLUE))
+    say("\n" + color("Dependency audit", BOLD + ACCENT))
     say(f"  Python files : {len(pyfiles)}")
     say(f"  Imported     : {len(imported)}")
     say(f"  Possible orphan files: {len(orphans)}")
     for rel in orphans[:80]:
-        say(color(f"    • {rel}", OCEAN_BLUE))
+        say(color(f"    • {rel}", ACCENT))

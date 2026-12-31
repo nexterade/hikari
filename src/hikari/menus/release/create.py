@@ -7,7 +7,7 @@ from ...core.release import SEMVER, build_changelog_notes, build_release_notes, 
 from ...core.repo import GitRepo
 from ...tracking import success, warning
 from ...ui import ask_choice, color, confirm, spinner
-from ...ui.theme import BOLD, DIM, GRAY_VALUE, OCEAN_BLUE
+from ...ui.theme import BOLD, DIM, MUTED, ACCENT
 from .attachments import collect_attachments, is_sensitive, resolve_attachments, merge_attachments, show_attachments, validate_all
 from .notes_preview import release_notes_preview
 from .publish import publish_release
@@ -98,7 +98,7 @@ def release_interactive(
         if not has_remote:
             warning(f"Tag {target_version} already exists locally. Refusing duplicate/overwrite release.")
             return
-        say(f"\n  {color('RESUME', OCEAN_BLUE)}  tag {target_version} exists but has no GitHub Release yet")
+        say(f"\n  {color('RESUME', ACCENT)}  tag {target_version} exists but has no GitHub Release yet")
         say(f"    local tag: {'yes' if local_tag else 'no'}   remote tag: {'yes' if remote_tag else 'no'}   GitHub Release: missing")
         if local_tag and repo.run("rev-list", "-n", "1", target_version, check=False) != repo.run("rev-parse", "HEAD", check=False):
             warning(f"Tag {target_version} does not point at the current HEAD; the Release will describe the tag, not HEAD.")
@@ -135,7 +135,7 @@ def release_interactive(
             say(color(f"    {line}", DIM))
 
     say(f"\n  {color('CURRENT', DIM)}  {current_version or '(not detected — first release)'}")
-    say(f"  {color('TARGET', OCEAN_BLUE)}   {color(target_version, BOLD + GRAY_VALUE)}")
+    say(f"  {color('TARGET', ACCENT)}   {color(target_version, BOLD + MUTED)}")
     say(f"  {color('COMMITS', DIM)}  {len(commits)}")
     say(f"  {color('NOTES SOURCE', DIM)}  {notes_source}")
     if not yes:

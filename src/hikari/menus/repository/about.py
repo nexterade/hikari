@@ -11,7 +11,7 @@ from ...core.journal import note
 from ...core.repo import GitRepo
 from ...tracking import set_action_outcome, success, warning
 from ...ui import color, confirm, section, spinner
-from ...ui.theme import ACCENT, BOLD, DIM, VALUE_WHITE
+from ...ui.theme import ACCENT, BOLD, DIM, TEXT
 
 _SLUG = re.compile(r"github\.com[:/]([\w.-]+)/([\w.-]+?)(?:\.git)?/?$")
 
@@ -43,7 +43,7 @@ def choose_description(current: str, suggested: str, source: str) -> str:
     if current:
         say(f"  Current  : {color(current, DIM)}")
     if suggested:
-        say(f"  Suggested: {color(suggested, BOLD + VALUE_WHITE)}")
+        say(f"  Suggested: {color(suggested, BOLD + TEXT)}")
         say(f"             {color('from ' + source, DIM)}")
     else:
         warning("No description found in the project docs. Type one, or press ENTER to skip.")
@@ -69,7 +69,7 @@ def choose_topics(proposal: list[Topic], current: list[str]) -> list[str]:
     while True:
         for number, name in enumerate(names, 1):
             box = color("[x]", ACCENT) if name in checked else color("[ ]", DIM)
-            label = color(name, BOLD + VALUE_WHITE) if name in checked else color(name, DIM)
+            label = color(name, BOLD + TEXT) if name in checked else color(name, DIM)
             why = reasons.get(name, "added by you")
             if name in current:
                 why = "on GitHub" + (f", {reasons[name]}" if name in reasons else "")

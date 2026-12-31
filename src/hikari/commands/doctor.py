@@ -4,7 +4,7 @@ import os, shutil, subprocess, sys
 from pathlib import Path
 from ..core.home import hikari_home
 from ..ui import color
-from ..ui.theme import GRAY_VALUE, LABEL
+from ..ui.theme import MUTED, LABEL
 
 def _run(args: list[str]) -> tuple[bool, str]:
     try:
@@ -44,7 +44,7 @@ def run(target: Path | str = ".") -> int:
     print("─" * 64 + "\n  # HIKARI DOCTOR\n" + "─" * 64)
     for label, (ok, value, note) in zip(labels, checks):
         mark = "✓" if ok else "✗"; suffix = f"  ({note})" if note else ""
-        print(f"  {color(f'{label:<18}', LABEL)}:  {color(str(value), GRAY_VALUE)} {mark}{suffix}")
+        print(f"  {color(f'{label:<18}', LABEL)}:  {color(str(value), MUTED)} {mark}{suffix}")
     print("─" * 64)
     failures = sum(not c[0] for c in checks)
     print("  NEXT: Semua prasyarat siap." if not failures else f"  NEXT: Perbaiki {failures} pemeriksaan di atas.")

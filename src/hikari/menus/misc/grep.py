@@ -12,7 +12,7 @@ from ...core.secrets import has_secret_content, is_secret_name
 from ...tracking import error, success, warning
 from ...ui import color, spinner
 from ...ui.term import panel_width, rule
-from ...ui.theme import BOLD, DIM, GRAY_BORDER, OCEAN_BLUE, VALUE_WHITE
+from ...ui.theme import BOLD, DIM, BORDER, ACCENT, TEXT
 from ._util import header, walk_files
 
 _SNIPPET = 160
@@ -40,7 +40,7 @@ def _highlight(text: str, rx: re.Pattern) -> str:
         if match.end() == match.start():
             continue
         parts.append(color(text[last:match.start()], DIM))
-        parts.append(color(match.group(), BOLD + VALUE_WHITE))
+        parts.append(color(match.group(), BOLD + TEXT))
         last = match.end()
     parts.append(color(text[last:], DIM))
     return "".join(parts)
@@ -73,17 +73,17 @@ def search(root: Path, rx: re.Pattern, limit: int) -> tuple[list[dict], bool]:
 
 
 def _print_results(files: list[dict], rx: re.Pattern) -> None:
-    separator = color("  " + rule(panel_width() - 2), GRAY_BORDER)
+    separator = color("  " + rule(panel_width() - 2), BORDER)
     for item in files:
         say(separator)
-        say(f"  📄 {color(item['path'], OCEAN_BLUE)}  {color(str(len(item['matches'])) + ' match(es)', DIM)}")
+        say(f"  📄 {color(item['path'], ACCENT)}  {color(str(len(item['matches'])) + ' match(es)', DIM)}")
         width = len(str(item["matches"][-1]["line"]))
         for hit in item["matches"]:
-            say(f"     {color(str(hit['line']).rjust(width) + ' │', GRAY_BORDER)} {_highlight(hit['text'], rx)}")
+            say(f"     {color(str(hit['line']).rjust(width) + ' │', BORDER)} {_highlight(hit['text'], rx)}")
     say(separator)
-    say(f"\n  {color('FILES FOUND', BOLD + VALUE_WHITE)} ({len(files)})")
+    say(f"\n  {color('FILES FOUND', BOLD + TEXT)} ({len(files)})")
     for item in files:
-        say(f"  📄 {color(item['path'], OCEAN_BLUE)}  {color('×' + str(len(item['matches'])), DIM)}")
+        say(f"  📄 {color(item['path'], ACCENT)}  {color('×' + str(len(item['matches'])), DIM)}")
 
 
 def _fenced(lines: list[str]) -> list[str]:
@@ -159,5 +159,5 @@ def ghost_grep(root: Path) -> None:
     if not folder.is_absolute():
         folder = Path(root) / folder
     json_path, md_path = write_reports(folder, Path(root).resolve(), pattern, regex, files, truncated)
-    say(f"  📄 {color(str(json_path), OCEAN_BLUE)}")
-    say(f"  📄 {color(str(md_path), OCEAN_BLUE)}")
+    say(f"  📄 {color(str(json_path), ACCENT)}")
+    say(f"  📄 {color(str(md_path), ACCENT)}")

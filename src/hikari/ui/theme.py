@@ -1,7 +1,8 @@
-"""Single source of truth for HIKARI's colors and glyphs.
+"""Single source of truth for HIKARI's colors and glyphs: the HFCP "Hikari Green" palette.
 
-Ocean Blue = primary accent, Surge Green = field labels, Purple = HIKARI brand only,
-grays = structure. Falls back to the basic 16-color codes on terminals without 256 colors.
+Green is the signal (brand, headings, keys, good state), amber is a warning, pink is danger,
+blue marks numbers and hashes, grays are structure. Uses 24-bit color when the terminal offers it,
+otherwise the nearest 256-color entry, otherwise the basic 16 colors.
 """
 from __future__ import annotations
 
@@ -11,34 +12,52 @@ RESET = "\033[0m"
 BOLD = "\033[1m"
 DIM = "\033[2m"
 
-_SUPPORTS_256 = (
-    os.environ.get("COLORTERM") in {"truecolor", "24bit"}
-    or "256" in os.environ.get("TERM", "")
-    or os.environ.get("TERM", "").startswith("xterm")
-)
+_TERM = os.environ.get("TERM", "")
+_TRUECOLOR = os.environ.get("COLORTERM") in {"truecolor", "24bit"}
+_SUPPORTS_256 = "256" in _TERM or _TERM.startswith("xterm")
+_STEPS = (0, 95, 135, 175, 215, 255)
 
 
-def _c(code256: str, fallback: str) -> str:
-    return code256 if _SUPPORTS_256 else fallback
+def _nearest_256(rgb: tuple[int, int, int]) -> int:
+    def distance(other):
+        return sum((a - b) ** 2 for a, b in zip(rgb, other))
+
+    cube = [min(range(6), key=lambda i: abs(_STEPS[i] - v)) for v in rgb]
+    gray = min(range(24), key=lambda i: distance((8 + i * 10,) * 3))
+    if distance((8 + gray * 10,) * 3) < distance(tuple(_STEPS[i] for i in cube)):
+        return 232 + gray
+    return 16 + 36 * cube[0] + 6 * cube[1] + cube[2]
 
 
-OCEAN_BLUE = _c("\033[38;5;45m", "\033[96m")        # primary accent
-OCEAN_BOLD = _c("\033[1;38;5;45m", "\033[1;96m")
-SURGE_GREEN = _c("\033[38;5;49m", "\033[92m")       # field labels
-PURPLE_DINO = _c("\033[38;5;165m", "\033[95m")      # brand / prompt accents
-PURPLE_BOLD = _c("\033[1;38;5;165m", "\033[1;95m")  # HIKARI wordmark
-GRAY_BORDER = _c("\033[38;5;238m", "\033[90m")      # rules and separators
-GRAY_VALUE = _c("\033[38;5;245m", "\033[37m")       # values and metadata
-VALUE_WHITE = "\033[97m"                            # values in the banner info block
+def _c(hex_color: str, basic: int) -> str:
+    rgb = tuple(int(hex_color[i:i + 2], 16) for i in (1, 3, 5))
+    if _TRUECOLOR:
+        return "\033[38;2;%d;%d;%dm" % rgb
+    if _SUPPORTS_256:
+        return f"\033[38;5;{_nearest_256(rgb)}m"
+    return f"\033[{basic}m"
+
+
+GREEN = _c("#2BEE34", 92)            # accent
+GREEN_STRONG = _c("#74FF79", 92)     # keys, versions, good values
+AMBER = _c("#FFC247", 93)            # warnings, pending changes
+PINK = _c("#E6A2D0", 95)             # errors, removals
+BLUE = _c("#8FC5FF", 94)             # numbers, hashes
+MUTED = _c("#A7A7A7", 37)            # values and metadata
+LINE = _c("#858B82", 90)             # rules and separators
+TEXT = _c("#F2F2F2", 97)             # primary values
 
 # Semantic names used by the UI and the menus.
-ACCENT = OCEAN_BLUE
-ACCENT_BOLD = OCEAN_BOLD
-LABEL = SURGE_GREEN
-VALUE = GRAY_VALUE
-BORDER = GRAY_BORDER
-BRAND = PURPLE_BOLD
-PROMPT = PURPLE_DINO
+ACCENT = GREEN
+ACCENT_BOLD = BOLD + GREEN
+LABEL = GREEN
+VALUE = MUTED
+BORDER = LINE
+BRAND = BOLD + GREEN
+PROMPT = GREEN
+KEY = BOLD + GREEN_STRONG
+WARN = BOLD + AMBER
+DANGER = BOLD + PINK
 
 IDENTITY = "◈"
 SEP = "▸"

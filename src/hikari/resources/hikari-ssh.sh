@@ -5,30 +5,35 @@
 set -o nounset
 
 APP_NAME='HIKARI ./SSH'
-APP_VERSION='2.1.2'
+APP_VERSION='2.1.3'
 CONFIG_DIR="${XDG_CONFIG_HOME:-$HOME/.config}/hikari-ssh"
 DATA_FILE="$CONFIG_DIR/hosts.tsv"
 SSH_DIR="$HOME/.ssh"
 SSH_CONFIG="$SSH_DIR/hikari_config"
 
-# Match the supplied banner.py palette: Ocean Blue, Purple, Gray.
+# HFCP "Hikari Green" palette, the same as the main HIKARI console.
+RESET='' ACCENT='' ACCENT_BOLD='' GRAY='' GRAY_BORDER='' YELLOW='' RED=''
 if [[ -t 1 && -z "${NO_COLOR:-}" ]]; then
   RESET=$'\033[0m'
-  OCEAN_BLUE=$'\033[38;5;45m'
-  OCEAN_BOLD=$'\033[1;38;5;45m'
-  PURPLE_BOLD=$'\033[1;38;5;165m'
-  GRAY=$'\033[38;5;245m'
-  GRAY_BORDER=$'\033[38;5;238m'
-  GREEN=$'\033[38;5;82m'
-  YELLOW=$'\033[38;5;220m'
-  RED=$'\033[38;5;196m'
-else
-  RESET='' OCEAN_BLUE='' OCEAN_BOLD='' PURPLE_BOLD='' GRAY='' GRAY_BORDER=''
-  GREEN='' YELLOW='' RED=''
+  if [[ "${COLORTERM:-}" == truecolor || "${COLORTERM:-}" == 24bit ]]; then
+    ACCENT=$'\033[38;2;43;238;52m'
+    ACCENT_BOLD=$'\033[1;38;2;43;238;52m'
+    GRAY=$'\033[38;2;167;167;167m'
+    GRAY_BORDER=$'\033[38;2;133;139;130m'
+    YELLOW=$'\033[38;2;255;194;71m'
+    RED=$'\033[38;2;230;162;208m'
+  else
+    ACCENT=$'\033[38;5;47m'
+    ACCENT_BOLD=$'\033[1;38;5;47m'
+    GRAY=$'\033[38;5;248m'
+    GRAY_BORDER=$'\033[38;5;102m'
+    YELLOW=$'\033[38;5;215m'
+    RED=$'\033[38;5;182m'
+  fi
 fi
 
-info() { printf '%s[INFO]%s %s\n' "$OCEAN_BLUE" "$RESET" "$*"; }
-ok() { printf '%s[ OK ]%s %s\n' "$GREEN" "$RESET" "$*"; }
+info() { printf '%s[INFO]%s %s\n' "$ACCENT" "$RESET" "$*"; }
+ok() { printf '%s[ OK ]%s %s\n' "$ACCENT" "$RESET" "$*"; }
 warn() { printf '%s[WARN]%s %s\n' "$YELLOW" "$RESET" "$*"; }
 err() { printf '%s[FAIL]%s %s\n' "$RED" "$RESET" "$*" >&2; }
 pause() { printf '\nPress Enter to continue...'; IFS= read -r _ || true; }
@@ -76,7 +81,7 @@ banner() {
   separator=''
   for ((i=0; i<width-2; i++)); do separator+='─'; done
   printf '\n%s[] %sHIKARI%s %s./SSH%s %s// %sREMOTE MANAGER%s\n' \
-    "$OCEAN_BLUE" "$PURPLE_BOLD" "$RESET" "$OCEAN_BLUE" "$RESET" "$GRAY" "$OCEAN_BOLD" "$RESET"
+    "$ACCENT" "$ACCENT_BOLD" "$RESET" "$ACCENT" "$RESET" "$GRAY" "$ACCENT_BOLD" "$RESET"
   printf '%sInteractive SSH connection manager for Termux%s\n' "$GRAY" "$RESET"
   printf '%s%s%s\n\n' "$GRAY_BORDER" "$separator" "$RESET"
 }
@@ -115,7 +120,7 @@ rebuild_ssh_config() {
 
 list_hosts() {
   local alias host port user key count=0
-  printf '\n%s%-4s %-16s %-24s %-7s %-12s%s\n' "$OCEAN_BOLD" 'NO.' 'ALIAS' 'HOST' 'PORT' 'USER' "$RESET"
+  printf '\n%s%-4s %-16s %-24s %-7s %-12s%s\n' "$ACCENT_BOLD" 'NO.' 'ALIAS' 'HOST' 'PORT' 'USER' "$RESET"
   printf '%s\n' '------------------------------------------------------------------------'
   while IFS=$'\t' read -r alias host port user key; do
     [[ -n "${alias:-}" ]] || continue
@@ -299,15 +304,15 @@ delete_host() {
 show_menu() {
   clear 2>/dev/null || true
   banner
-  printf '%s 1)%s Add host\n' "$OCEAN_BLUE" "$RESET"
-  printf '%s 2)%s Edit host\n' "$OCEAN_BLUE" "$RESET"
-  printf '%s 3)%s Connect\n' "$OCEAN_BLUE" "$RESET"
-  printf '%s 4)%s Delete host\n' "$OCEAN_BLUE" "$RESET"
-  printf '%s 5)%s List hosts (numbered)\n' "$OCEAN_BLUE" "$RESET"
-  printf '%s 6)%s Install / verify SSH key\n' "$OCEAN_BLUE" "$RESET"
-  printf '%s 7)%s Test connection\n' "$OCEAN_BLUE" "$RESET"
-  printf '%s 8)%s Open SSH config location\n' "$OCEAN_BLUE" "$RESET"
-  printf '%s 0)%s Exit\n\n' "$OCEAN_BLUE" "$RESET"
+  printf '%s 1)%s Add host\n' "$ACCENT" "$RESET"
+  printf '%s 2)%s Edit host\n' "$ACCENT" "$RESET"
+  printf '%s 3)%s Connect\n' "$ACCENT" "$RESET"
+  printf '%s 4)%s Delete host\n' "$ACCENT" "$RESET"
+  printf '%s 5)%s List hosts (numbered)\n' "$ACCENT" "$RESET"
+  printf '%s 6)%s Install / verify SSH key\n' "$ACCENT" "$RESET"
+  printf '%s 7)%s Test connection\n' "$ACCENT" "$RESET"
+  printf '%s 8)%s Open SSH config location\n' "$ACCENT" "$RESET"
+  printf '%s 0)%s Exit\n\n' "$ACCENT" "$RESET"
   printf '%sHIKARI ./SSH v%s%s\n' "$GRAY" "$APP_VERSION" "$RESET"
 }
 

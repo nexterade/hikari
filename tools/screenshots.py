@@ -16,7 +16,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 OUT = ROOT / "docs" / "screenshots"
 COLS, CW, LH = 82, 8.4, 19
-BG, FG = "#0b1a18", "#d7e0de"
+BG, FG = "#141414", "#F2F2F2"
 NAMED = {90: "#6b7a78", 92: "#4ee59a", 95: "#d670d6", 96: "#4fd8ea", 97: "#ffffff", 37: "#b8c2c0"}
 ANSI = re.compile(r"\x1b\[([0-9;]*)([A-Za-z])|\r|\n|.", re.S)
 
@@ -45,6 +45,9 @@ def screen(data):
                     bold = True
                 elif v == 2:
                     dim = True
+                elif v == 38 and len(values) >= 4 and values[0] == 2:
+                    fg = "#%02x%02x%02x" % tuple(values[1:4])
+                    del values[:4]
                 elif v == 38 and len(values) >= 2:
                     values.pop(0)
                     fg = color256(values.pop(0))
@@ -70,7 +73,7 @@ def screen(data):
             if col >= COLS:  # wrap like a real terminal
                 row, col = row + 1, 0
                 rows.insert(row, {})
-            rows[row][col] = (token, fg or ("#7d8b89" if dim else FG), bold)
+            rows[row][col] = (token, fg or ("#858B82" if dim else FG), bold)
             col += 2 if unicodedata.east_asian_width(token) == "W" else 1
     while rows and not rows[-1]:
         rows.pop()
@@ -124,7 +127,7 @@ def main():
         home, demo, bare = Path(tmp) / "home", Path(tmp) / "demo-app", Path(tmp) / "origin.git"
         home.mkdir()
         env = dict(os.environ, HOME=str(home), HIKARI_HOME=str(home / ".hikari"), HIKARI_OFFLINE="1",
-                   TERM="xterm-256color", COLUMNS=str(COLS), LINES="60", PYTHONPATH=str(ROOT / "src"))
+                   TERM="xterm-256color", COLORTERM="truecolor", COLUMNS=str(COLS), LINES="60", PYTHONPATH=str(ROOT / "src"))
         env.pop("NO_COLOR", None)
 
         def git(*args, cwd=demo):

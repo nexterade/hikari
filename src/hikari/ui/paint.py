@@ -1,4 +1,4 @@
-"""One painter for every menu: cyan labels, magenta numbers, bright values, dim notes.
+"""One painter for every menu: green labels and keys, blue numbers, bright values, dim notes.
 
 ``say`` and ``ask`` replace ``print`` and ``input`` in the menus. Without a color terminal they
 are pass-through, and text that already carries colors is never repainted.
@@ -8,9 +8,9 @@ from __future__ import annotations
 import re
 
 from .term import color, color_enabled
-from .theme import BOLD, GRAY_BORDER, GRAY_VALUE, OCEAN_BLUE, OCEAN_BOLD, PURPLE_BOLD, PURPLE_DINO, VALUE_WHITE
+from .theme import BOLD, BORDER, MUTED, ACCENT, ACCENT_BOLD, BLUE, DANGER, KEY, WARN, TEXT
 
-BRIGHT = BOLD + VALUE_WHITE
+BRIGHT = BOLD + TEXT
 GOOD = {"clean", "yes", "present", "enabled", "in sync"}
 BAD = {"dirty", "no", "absent", "missing", "(not configured)", "(none)", "(not detected)"}
 
@@ -39,11 +39,11 @@ def _inline(text: str, base: str = "") -> str:
         out.append(plain(text[last:match.start()]))
         kind, value = match.lastgroup, match.group()
         if kind == "yesno":
-            out.append(color("[", GRAY_BORDER) + color(value[1], OCEAN_BOLD) + color("/", GRAY_BORDER)
-                       + color(value[3], PURPLE_BOLD) + color("]", GRAY_BORDER))
+            out.append(color("[", BORDER) + color(value[1], ACCENT_BOLD) + color("/", BORDER)
+                       + color(value[3], WARN) + color("]", BORDER))
         else:
-            code = {"note": GRAY_VALUE, "version": OCEAN_BOLD, "plus": OCEAN_BOLD, "minus": PURPLE_BOLD,
-                    "hash": OCEAN_BLUE, "number": PURPLE_DINO}[kind]
+            code = {"note": MUTED, "version": KEY, "plus": ACCENT_BOLD, "minus": DANGER,
+                    "hash": BLUE, "number": BLUE}[kind]
             out.append(color(value, code))
         last = match.end()
     out.append(plain(text[last:]))
@@ -53,18 +53,18 @@ def _inline(text: str, base: str = "") -> str:
 def _value(text: str) -> str:
     first = text.split(" — ")[0].split(" (")[0].strip().lower() or text.lower()
     if first in GOOD:
-        return color(text, OCEAN_BOLD)
+        return color(text, ACCENT_BOLD)
     if first in BAD:
-        return color(text, PURPLE_BOLD)
-    return _inline(text, VALUE_WHITE)
+        return color(text, WARN)
+    return _inline(text, TEXT)
 
 
 def _options(line: str) -> str:
-    """``[1] Summary   [2] Logs`` with magenta keys and bright labels."""
+    """``[1] Summary   [2] Logs`` with green keys and bright labels."""
     parts = _MARKER.split(line)
     out = [parts[0]]
     for key, label in zip(parts[1::2], parts[2::2]):
-        out.append(color("[", GRAY_BORDER) + color(key, PURPLE_BOLD) + color("]", GRAY_BORDER) + _inline(label, BRIGHT))
+        out.append(color("[", BORDER) + color(key, KEY) + color("]", BORDER) + _inline(label, BRIGHT))
     return "".join(out)
 
 
@@ -73,17 +73,17 @@ def _line(line: str) -> str:
     if not stripped:
         return line
     if set(stripped) <= set("=-─"):
-        return color(line, GRAY_BORDER)
+        return color(line, BORDER)
     if _HEADING.match(line):
-        return color(line, OCEAN_BOLD)
+        return color(line, ACCENT_BOLD)
     if re.match(r"^\s*\[(\d{1,3}|[A-Za-z])\]\s", line):
         return _options(line)
     if match := _MARK.match(line):
         indent, mark, gap, rest = match.groups()
-        return indent + color(mark, PURPLE_BOLD if mark in "✗⚠−!" else OCEAN_BOLD) + gap + _inline(rest)
+        return indent + color(mark, DANGER if mark in "✗−" else WARN if mark in "⚠!" else ACCENT_BOLD) + gap + _inline(rest)
     if match := (_FIELD.match(line) or _COLON.match(line)):
         indent, label, gap, value = match.groups()
-        return indent + color(label, OCEAN_BLUE) + color(gap, GRAY_BORDER) + _value(value)
+        return indent + color(label, ACCENT) + color(gap, BORDER) + _value(value)
     return _inline(line)
 
 

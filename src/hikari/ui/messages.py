@@ -9,23 +9,23 @@ from contextlib import contextmanager
 
 from .paint import paint
 from .term import color, panel_width, rule
-from .theme import BORDER, BRAND, GRAY_BORDER, GRAY_VALUE, IDENTITY, OCEAN_BLUE, OCEAN_BOLD, PURPLE_BOLD, SEP
+from .theme import BORDER, BRAND, MUTED, IDENTITY, ACCENT, ACCENT_BOLD, DANGER, WARN, SEP
 
 
 def section(title: str) -> None:
-    print(f"\n{color('#', OCEAN_BLUE)} {color(title.upper(), OCEAN_BOLD)} {color(IDENTITY, OCEAN_BLUE)}")
+    print(f"\n{color('#', ACCENT)} {color(title.upper(), ACCENT_BOLD)} {color(IDENTITY, ACCENT)}")
 
 
 def success(message: str) -> None:
-    print(f"{color('✓', OCEAN_BOLD)} {paint(message)}")
+    print(f"{color('✓', ACCENT_BOLD)} {paint(message)}")
 
 
 def warning(message: str) -> None:
-    print(f"{color('⚠', PURPLE_BOLD)} {paint(message)}")
+    print(f"{color('⚠', WARN)} {paint(message)}")
 
 
 def error(message: str) -> None:
-    print(f"{color('✗', PURPLE_BOLD)} {paint(message)}")
+    print(f"{color('✗', DANGER)} {paint(message)}")
 
 
 _FRAMES = ("⠋", "⠙", "⠹", "⠸", "⠼", "⠴", "⠦", "⠧", "⠇", "⠏")
@@ -52,10 +52,10 @@ def spinner(message: str):
             i = 0
             while not stop.is_set():
                 waited = int(time.monotonic() - started)
-                clock = color(f" {waited}s", GRAY_VALUE) if waited else ""
+                clock = color(f" {waited}s", MUTED) if waited else ""
                 dots = "." * (i // 4 % 4)
-                print(f"\r\033[2K{color(_FRAMES[i % len(_FRAMES)], PURPLE_BOLD)} {color(message, OCEAN_BOLD)}"
-                      f"{color(dots, OCEAN_BLUE)}{clock}", end="", flush=True)
+                print(f"\r\033[2K{color(_FRAMES[i % len(_FRAMES)], BRAND)} {color(message, ACCENT_BOLD)}"
+                      f"{color(dots, ACCENT)}{clock}", end="", flush=True)
                 i += 1
                 stop.wait(0.08)
 
@@ -74,15 +74,15 @@ def spinner(message: str):
 def footer() -> None:
     width = panel_width()
     line = rule(width)
-    sep = color("  " + SEP + "  ", GRAY_BORDER)
+    sep = color("  " + SEP + "  ", BORDER)
     print()
     print(color(line, BORDER))
     if width < 60:
-        print(color("  HIKARI", BRAND) + sep + color("deterministic git", GRAY_VALUE))
-        print(color("  GitHub via gh  " + SEP + "  credentials stay external ", GRAY_VALUE) + color(IDENTITY, OCEAN_BLUE))
+        print(color("  HIKARI", BRAND) + sep + color("deterministic git", MUTED))
+        print(color("  GitHub via gh  " + SEP + "  credentials stay external ", MUTED) + color(IDENTITY, ACCENT))
     else:
         print(
-            color("  HIKARI", BRAND) + sep + color("deterministic git", GRAY_VALUE) + sep
-            + color("GitHub via gh", GRAY_VALUE) + sep
-            + color("credentials stay external ", GRAY_VALUE) + color(IDENTITY, OCEAN_BLUE)
+            color("  HIKARI", BRAND) + sep + color("deterministic git", MUTED) + sep
+            + color("GitHub via gh", MUTED) + sep
+            + color("credentials stay external ", MUTED) + color(IDENTITY, ACCENT)
         )

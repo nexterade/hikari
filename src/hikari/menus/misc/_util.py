@@ -8,7 +8,7 @@ from pathlib import Path
 from ...ui.paint import ask, say
 from ...core.constants import SKIP_DIRS
 from ...ui import color
-from ...ui.theme import DIM, OCEAN_BLUE
+from ...ui.theme import DIM, ACCENT
 
 
 def walk_files(root: Path):
@@ -45,9 +45,9 @@ def pause() -> None:
 
 def header(title: str, desc: str) -> None:
     say()
-    say(color("┌─ " + title.upper(), OCEAN_BLUE) + color(" ─────────────────────────────────────────", DIM))
-    say(color("│ ", OCEAN_BLUE) + color(desc, DIM))
-    say(color("└────────────────────────────────────────────────────────────", OCEAN_BLUE))
+    say(color("┌─ " + title.upper(), ACCENT) + color(" ─────────────────────────────────────────", DIM))
+    say(color("│ ", ACCENT) + color(desc, DIM))
+    say(color("└────────────────────────────────────────────────────────────", ACCENT))
 
 
 def validate_dirs(a: Path, b: Path) -> tuple[Path, Path]:

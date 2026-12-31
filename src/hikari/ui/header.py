@@ -4,7 +4,7 @@ from __future__ import annotations
 import textwrap
 
 from .term import color, terminal_width
-from .theme import GRAY_BORDER, GRAY_VALUE, OCEAN_BLUE, OCEAN_BOLD, PURPLE_BOLD, VALUE_WHITE
+from .theme import BORDER, MUTED, ACCENT, ACCENT_BOLD, BRAND, TEXT
 
 
 def banner(version: str, info=None) -> None:
@@ -18,27 +18,27 @@ def banner(version: str, info=None) -> None:
     ver = version.lstrip("v")
     print()
     print(
-        color("▸_ ", OCEAN_BLUE)
-        + color("H I K A R I", PURPLE_BOLD)
-        + color(" ./GIT", OCEAN_BLUE)
-        + color(" // ", GRAY_BORDER)
-        + color("LOCAL WORKSPACE", OCEAN_BOLD)
+        color("▸_ ", ACCENT)
+        + color("H I K A R I", BRAND)
+        + color(" ./GIT", ACCENT)
+        + color(" // ", BORDER)
+        + color("LOCAL WORKSPACE", ACCENT_BOLD)
     )
     lead, tail = f"v{ver} · OFFLINE-FIRST · ", "LOCAL + OPTIONAL GIT"
     if len(lead) + len(tail) <= width - 1:
-        print(color(lead, GRAY_VALUE) + color(tail, OCEAN_BLUE))
+        print(color(lead, MUTED) + color(tail, ACCENT))
     else:
-        print(color((lead + tail)[: max(12, width - 2)], GRAY_VALUE))
-    print(color(sep, GRAY_BORDER))
+        print(color((lead + tail)[: max(12, width - 2)], MUTED))
+    print(color(sep, BORDER))
     if info:
         label_w = max(len(r[0]) for r in info) + 1
         prefix_len = 2 + label_w + 2
         avail = max(8, width - prefix_len - 1)
         for row in info:
             label, value = row[0], str(row[1])
-            vc = row[2] if len(row) > 2 and row[2] else VALUE_WHITE
+            vc = row[2] if len(row) > 2 and row[2] else TEXT
             chunks = textwrap.wrap(value, width=avail, break_long_words=True, break_on_hyphens=False) or [""]
-            print(f"  {color(label.ljust(label_w), GRAY_VALUE)}{color(': ', GRAY_BORDER)}{color(chunks[0], vc)}")
+            print(f"  {color(label.ljust(label_w), MUTED)}{color(': ', BORDER)}{color(chunks[0], vc)}")
             for chunk in chunks[1:]:
                 print(" " * prefix_len + color(chunk, vc))
-        print(color(sep, GRAY_BORDER))
+        print(color(sep, BORDER))

@@ -1,5 +1,13 @@
 # Changelog
 
+## [3.8.0] - 2026-12-31
+
+### Changed
+- Terminal colors now use the HFCP "Hikari Green" palette: green for brand, headings and keys, amber for warnings, pink for errors and removals, blue for numbers.
+- 24-bit color is used when the terminal reports it, with 256-color and 16-color fallbacks.
+- HIKARI ./SSH 2.1.3 uses the same palette.
+- README screenshots regenerated.
+
 ## [3.7.0] - 2026-12-31
 
 ### Added

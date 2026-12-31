@@ -140,8 +140,9 @@ def test_narrow_terminal_uses_compact_operation_rows(feed, capsys, monkeypatch):
 
 def test_theme_palette_and_semantic_names():
     from hikari.ui import theme
-    assert theme.ACCENT == theme.OCEAN_BLUE and theme.LABEL == theme.SURGE_GREEN and theme.BRAND == theme.PURPLE_BOLD
-    assert theme.VALUE_WHITE == "\033[97m" and theme.IDENTITY == "◈"
+    assert theme.ACCENT == theme.LABEL == theme.GREEN and theme.BRAND == theme.BOLD + theme.GREEN
+    assert theme.WARN != theme.DANGER != theme.BRAND and theme.IDENTITY == "◈"
+    assert theme._nearest_256((43, 238, 52)) == 47 and theme._nearest_256((167, 167, 167)) == 248
 
 
 def test_prompts_ask_choice_and_pause(feed):

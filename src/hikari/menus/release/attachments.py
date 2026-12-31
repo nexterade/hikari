@@ -8,7 +8,7 @@ from ...ui.paint import ask, say
 from ...core.secrets import has_secret_content, is_secret_name
 from ...tracking import success, warning
 from ...ui import ask_choice, color, confirm
-from ...ui.theme import BOLD, DIM, GRAY_VALUE, OCEAN_BLUE
+from ...ui.theme import BOLD, DIM, MUTED, ACCENT
 from ..misc._util import fmt_size
 
 MAX_ASSET_BYTES = 2 * 1024**3  # GitHub's per-asset limit (2 GiB)
@@ -83,9 +83,9 @@ def show_attachments(files: list[Path]) -> None:
         say(f"  {color('ATTACHMENTS', DIM)}  (none)")
         return
     total = sum(p.stat().st_size for p in files)
-    say(f"  {color('ATTACHMENTS', OCEAN_BLUE)}  {len(files)} file(s), {fmt_size(total)}")
+    say(f"  {color('ATTACHMENTS', ACCENT)}  {len(files)} file(s), {fmt_size(total)}")
     for index, path in enumerate(files, 1):
-        say(f"    {color(f'[{index}]', DIM)} {color(path.name, BOLD + GRAY_VALUE)}  {color(fmt_size(path.stat().st_size), DIM)}  {color(str(path.parent), DIM)}")
+        say(f"    {color(f'[{index}]', DIM)} {color(path.name, BOLD + MUTED)}  {color(fmt_size(path.stat().st_size), DIM)}  {color(str(path.parent), DIM)}")
 
 
 def _add(files: list[Path], root: Path) -> list[Path]:

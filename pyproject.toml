@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "hikari-git"
-version = "3.7.0"
+version = "3.8.0"
 license = {text = "MIT"}
 description = "HIKARI ./GIT — safety-first Git/GitHub workflow console"
 readme = "README.md"

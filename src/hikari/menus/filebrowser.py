@@ -6,7 +6,7 @@ from ..core.repo import GitRepo
 from ..tracking import warning
 from ..ui import color, section
 from ..ui.paint import ask, say
-from ..ui.theme import DIM, OCEAN_BLUE, PURPLE_DINO, VALUE_WHITE
+from ..ui.theme import DIM, ACCENT, PINK, TEXT
 
 
 def _print_list(items: list[dict]) -> None:
@@ -28,13 +28,13 @@ def _show(repo: GitRepo, item: dict) -> None:
     for line in body:
         code = DIM
         if not is_diff:
-            code = VALUE_WHITE
+            code = TEXT
         elif line.startswith("+") and not line.startswith("+++"):
-            code = OCEAN_BLUE
+            code = ACCENT
         elif line.startswith("-") and not line.startswith("---"):
-            code = PURPLE_DINO
+            code = PINK
         elif line.startswith(" "):
-            code = VALUE_WHITE
+            code = TEXT
         print("  " + color(line, code))
 
 
