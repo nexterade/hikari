@@ -73,8 +73,25 @@ def github_repo_menu(repo) -> None:
             args = ["repo", "create", name, public_flag, "--source", str(repo.root), "--remote", "origin"]
             if about and about[0]:
                 args.extend(["--description", about[0]])
+            with spinner("Checking the name on GitHub"):
+                existing = repo.github_repo_url(name)
+            if existing:
+                warning(f"GitHub already has this repository: {existing}")
+                warning("Nothing was created. Use [2] Connect an existing GitHub repository URL.")
+                return
+
+            def created() -> bool:
+                url = repo.github_repo_url(name)
+                if url is None:
+                    raise GitError("cannot verify the repository on GitHub")
+                if url and not repo.has_remote():
+                    repo.run("remote", "add", "origin", url)
+                return bool(url)
+
+            # Verify-before-repeat only works when the name was confirmed free beforehand.
+            extra = {"done": created} if existing == "" else {}
             with spinner("Creating GitHub repository"):
-                result = repo.run_gh(*args)
+                result = repo.run_gh(*args, **extra)
             success(result or "GitHub repository created and origin configured.")
             if about and about[1]:
                 try:

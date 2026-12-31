@@ -5,6 +5,7 @@ import shutil
 import subprocess
 from pathlib import Path
 
+from ...core import retry
 from ...ui.paint import ask, say
 from ...tracking import error, success, warning
 from ...ui import spinner
@@ -62,7 +63,7 @@ def sync_remote(root: Path) -> None:
     if ask(f"\n  Run: {' '.join(cmd)} [y/N]: ").strip().lower() not in {"y", "yes"}:
         warning("Remote sync cancelled."); return
     with spinner("Running rclone sync"):
-        proc = subprocess.run(cmd, text=True, capture_output=True)
+        proc = retry.run(lambda: subprocess.run(cmd, text=True, capture_output=True), temporary_codes=(5,))
     if proc.returncode:
         error(proc.stderr.strip() or "rclone failed")
         return

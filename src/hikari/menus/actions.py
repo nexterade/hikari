@@ -2,9 +2,13 @@
 from __future__ import annotations
 
 import json
+import shutil
 import subprocess
+import tempfile
+import time
 
 from ..ui.paint import ask, say
+from ..core import retry
 from ..core.errors import GitError
 from ..core.home import hikari_home, project_key
 from ..core.repo import GitRepo
@@ -54,6 +58,16 @@ def _pick(items: list, prompt: str):
     return None
 
 
+def watch_run(repo: GitRepo, run_id: str) -> None:
+    """Live screen (inherits the terminal); reconnects when the watch drops."""
+    total = retry.max_attempts()
+    for number in range(1, total + 1):
+        if subprocess.run(["gh", "run", "watch", run_id], cwd=repo.root).returncode == 0 or number == total:
+            return
+        retry.notify("ambiguous", number, total, 3)
+        time.sleep(3)
+
+
 def run_menu(repo: GitRepo, run: dict) -> None:
     run_id = str(run["databaseId"])
     say(f"\n  {run_line(run)}")
@@ -64,7 +78,7 @@ def run_menu(repo: GitRepo, run: dict) -> None:
     if choice in {"1", "2"}:
         print(repo.run_gh("run", "view", run_id, *(("--log-failed",) if choice == "2" else ())) or "  (nothing to show)")
     elif choice == "3":
-        subprocess.run(["gh", "run", "watch", run_id], cwd=repo.root)  # live screen: inherit the terminal
+        watch_run(repo, run_id)
     elif choice in {"4", "5", "6"}:
         verb, extra = {"4": ("rerun", ()), "5": ("rerun", ("--failed",)), "6": ("cancel", ())}[choice]
         if not confirm(f"{verb.title()} run {run_id}?"):
@@ -76,7 +90,10 @@ def run_menu(repo: GitRepo, run: dict) -> None:
         target = artifact_dir(repo, run_id)
         target.mkdir(parents=True, exist_ok=True)
         with spinner("Downloading artifacts"):
-            repo.run_gh("run", "download", run_id, "--dir", str(target))
+            # A fresh folder, so files left by a dropped attempt cannot block the next one.
+            with tempfile.TemporaryDirectory(dir=target.parent) as staging:
+                repo.run_gh("run", "download", run_id, "--dir", staging)
+                shutil.copytree(staging, target, dirs_exist_ok=True)
         success(f"Artifacts saved to {target}")
 
 

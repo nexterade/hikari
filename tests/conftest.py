@@ -71,3 +71,11 @@ def feed(monkeypatch):
         return it
 
     return install
+
+
+@pytest.fixture(autouse=True)
+def _no_live_github_lookup(monkeypatch):
+    """The repository-name check must never reach the real GitHub from tests."""
+    from hikari.core.repo import GitRepo
+
+    monkeypatch.setattr(GitRepo, "github_repo_url", lambda self, name: None)

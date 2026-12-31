@@ -9,22 +9,12 @@ from ...ui.paint import say
 from ...core.errors import GitError
 from ...core.home import hikari_home, project_key
 from ...core.repo import GitRepo
+from ...core.retry import is_transient
 from ...tracking import success, warning
 from ...ui import ask_choice, color, spinner
 from ...ui.theme import DIM
 
 AUTO_ATTEMPTS = 3
-TRANSIENT_MARKERS = (
-    "timeout", "timed out", "tls handshake", "connection reset", "connection refused", "eof",
-    "no such host", "temporary failure", "network is unreachable", "i/o timeout",
-    "502", "503", "504", "bad gateway", "service unavailable", "gateway time-out",
-)
-
-
-def is_transient(message: str) -> bool:
-    """True for network/GitHub-side hiccups worth retrying (not auth, not 'already exists')."""
-    text = message.lower()
-    return any(marker in text for marker in TRANSIENT_MARKERS)
 
 
 def save_notes_file(repo: GitRepo, version: str, notes: str) -> Path:

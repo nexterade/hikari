@@ -6,6 +6,7 @@ import subprocess
 from contextlib import nullcontext
 from pathlib import Path
 
+from . import retry
 from .errors import GitError
 from .progress import gh_label, git_label, waiting
 from .fsutil import inventory_lines
@@ -31,23 +32,41 @@ class GitRepo:
     def run(self, *args: str, check: bool = True, strip: bool = True) -> str:
         label = git_label(args)
         with waiting(label) if label else nullcontext():
-            proc = subprocess.run(
-                ["git", *args], cwd=self.root, text=True, capture_output=True
+            proc = retry.run(
+                lambda: subprocess.run(["git", *args], cwd=self.root, text=True, capture_output=True),
+                network=retry.is_git_network(args),
             )
         if check and proc.returncode:
             detail = proc.stderr.strip() or proc.stdout.strip() or "git command failed"
             raise GitError(detail)
         return proc.stdout.strip() if strip else proc.stdout
 
-    def run_gh(self, *args: str) -> str:
+    def run_gh(self, *args: str, done=None) -> str:
+        safe = retry.gh_repeatable(args)
+        # "release create" is retried by the publisher, which first checks what already exists.
+        attempts = 1 if args[:2] == ("release", "create") else None
         with waiting(gh_label(args)):
-            proc = subprocess.run(
-                ["gh", *args], cwd=self.root, text=True, capture_output=True
+            proc = retry.run(
+                lambda: subprocess.run(["gh", *args], cwd=self.root, text=True, capture_output=True),
+                safe=safe, done=done, attempts=attempts,
             )
         if proc.returncode:
             detail = proc.stderr.strip() or proc.stdout.strip() or "gh command failed"
+            if not safe and done is None and args[:2] != ("release", "create") and retry.classify(detail) == "ambiguous":
+                detail += "\nThe request may have reached GitHub. Check there before repeating it."
             raise GitError(detail)
         return proc.stdout.strip()
+
+    def github_repo_url(self, name: str) -> str | None:
+        """URL of your GitHub repository ``name``, ``""`` when it does not exist, None when unknown."""
+        try:
+            proc = retry.run(lambda: subprocess.run(
+                ["gh", "repo", "view", name, "--json", "url"], cwd=self.root, text=True, capture_output=True))
+            if proc.returncode:
+                return "" if "could not resolve to a repository" in proc.stderr.lower() else None
+            return str(json.loads(proc.stdout)["url"])
+        except (OSError, ValueError, KeyError, TypeError):
+            return None
 
     def branch(self) -> str:
         return self.run("branch", "--show-current") or "(detached)"
@@ -248,9 +267,8 @@ class GitRepo:
     def github_release_exists(self, version: str) -> bool:
         """Return whether gh can find an existing release; fail closed if state is unknown."""
         try:
-            proc = subprocess.run(
-                ["gh", "release", "view", version], cwd=self.root, text=True, capture_output=True
-            )
+            proc = retry.run(lambda: subprocess.run(
+                ["gh", "release", "view", version], cwd=self.root, text=True, capture_output=True))
         except FileNotFoundError as exc:
             raise GitError("GitHub CLI 'gh' is not installed; cannot safely verify release state.") from exc
         if proc.returncode == 0:
@@ -296,7 +314,8 @@ class GitRepo:
 
     def delete_github_release(self, version: str) -> None:
         """Delete the GitHub Release object only; tags are deliberately untouched."""
-        self.run_gh("release", "delete", version, "--yes")
+        self.run_gh("release", "delete", version, "--yes",
+                    done=lambda: not self.github_release_exists(version))
 
     def local_tags(self) -> list[str]:
         return self.run("tag", "--list").splitlines()
@@ -311,4 +330,11 @@ class GitRepo:
             raise GitError("No origin remote configured; cannot delete a remote tag.")
         if not self.remote_tag_exists(version):
             raise GitError(f"Remote tag {version} does not exist.")
-        self.run("push", "origin", "--delete", version)
+        with waiting("Deleting remote tag"):
+            proc = retry.run(
+                lambda: subprocess.run(["git", "push", "origin", "--delete", version], cwd=self.root,
+                                       text=True, capture_output=True),
+                done=lambda: not self.remote_tag_exists(version),
+            )
+        if proc.returncode:
+            raise GitError(proc.stderr.strip() or proc.stdout.strip() or "git command failed")

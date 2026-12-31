@@ -11,6 +11,7 @@ from datetime import datetime
 from .fsutil import human_size, project_inventory
 from .home import hikari_home, project_key
 from .porcelain import parse_porcelain
+from . import retry
 from .repo import GitRepo
 
 CACHE_SECONDS = 900
@@ -42,8 +43,9 @@ def _github_release(repo: GitRepo) -> dict | None:
         pass
     release = None
     try:
-        proc = subprocess.run(["gh", "release", "view", "--json", "tagName,publishedAt"], cwd=repo.root,
-                              text=True, capture_output=True, timeout=GH_TIMEOUT)
+        proc = retry.run(lambda: subprocess.run(
+            ["gh", "release", "view", "--json", "tagName,publishedAt"], cwd=repo.root,
+            text=True, capture_output=True, timeout=GH_TIMEOUT), attempts=2)
         if proc.returncode == 0:
             release = json.loads(proc.stdout)
     except (OSError, ValueError, subprocess.SubprocessError):

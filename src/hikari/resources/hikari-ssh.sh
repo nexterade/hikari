@@ -5,7 +5,7 @@
 set -o nounset
 
 APP_NAME='HIKARI ./SSH'
-APP_VERSION='2.1.1'
+APP_VERSION='2.1.2'
 CONFIG_DIR="${XDG_CONFIG_HOME:-$HOME/.config}/hikari-ssh"
 DATA_FILE="$CONFIG_DIR/hosts.tsv"
 SSH_DIR="$HOME/.ssh"
@@ -33,6 +33,18 @@ warn() { printf '%s[WARN]%s %s\n' "$YELLOW" "$RESET" "$*"; }
 err() { printf '%s[FAIL]%s %s\n' "$RED" "$RESET" "$*" >&2; }
 pause() { printf '\nPress Enter to continue...'; IFS= read -r _ || true; }
 
+# Retries only the TCP connection, so a password prompt or remote command is never repeated.
+NET_OPTS=(-o ConnectionAttempts=3 -o ConnectTimeout=10)
+
+retry() {
+  local try
+  for try in 1 2 3; do
+    "$@" && return 0
+    [[ $try -lt 3 ]] && { warn "Failed; retry $((try + 1))/3 in $((try * 2))s"; sleep $((try * 2)); }
+  done
+  return 1
+}
+
 init() {
   mkdir -p "$CONFIG_DIR" "$SSH_DIR" || { err 'Cannot create configuration directories.'; exit 1; }
   chmod 700 "$CONFIG_DIR" "$SSH_DIR" 2>/dev/null || true
@@ -43,7 +55,7 @@ init() {
     if command -v pkg >/dev/null 2>&1; then
       read -r -p 'Install OpenSSH now? [Y/n]: ' answer
       if [[ ! "$answer" =~ ^[Nn]$ ]]; then
-        pkg install openssh -y || { err 'OpenSSH installation failed.'; exit 1; }
+        retry pkg install openssh -y || { err 'OpenSSH installation failed.'; exit 1; }
       else
         err 'OpenSSH is required.'; exit 1
       fi
@@ -215,7 +227,7 @@ connect_host() {
   printf '\n=== CONNECT ===\n'
   if ! select_alias 'Host number to connect'; then warn 'Host not found or selection cancelled.'; pause; return; fi
   printf '\nConnecting to %s ...\n' "$SELECTED_ALIAS"
-  ssh -F "$SSH_CONFIG" "$SELECTED_ALIAS"
+  ssh -F "$SSH_CONFIG" "${NET_OPTS[@]}" "$SELECTED_ALIAS"
   local status=$?
   [[ $status -eq 0 ]] || warn "SSH exited with status $status. Check network, credentials, host key and SSH service."
   pause
@@ -225,7 +237,7 @@ test_host() {
   printf '\n=== CONNECTION TEST ===\n'
   if ! select_alias 'Host number to test'; then warn 'Host not found or selection cancelled.'; pause; return; fi
   info "Testing SSH to $SELECTED_ALIAS ..."
-  ssh -F "$SSH_CONFIG" -o BatchMode=no "$SELECTED_ALIAS" 'if command -v ubus >/dev/null 2>&1; then ubus call system board; else printf "SSH login successful\\n"; uname -a; fi'
+  ssh -F "$SSH_CONFIG" "${NET_OPTS[@]}" -o BatchMode=no "$SELECTED_ALIAS" 'if command -v ubus >/dev/null 2>&1; then ubus call system board; else printf "SSH login successful\\n"; uname -a; fi'
   local status=$?
   if [[ $status -eq 0 ]]; then ok 'Connection test passed.'; else err "Connection test failed (exit $status)."; fi
   pause
@@ -244,11 +256,11 @@ install_key() {
   info "Installing public key on $alias ($user@$host:$port)."
   warn 'You will be asked for the router password if password authentication is enabled.'
   # Public key is generated locally and contains no shell metacharacters beyond safe key fields.
-  if ssh -F "$SSH_CONFIG" "$alias" \
+  if ssh -F "$SSH_CONFIG" "${NET_OPTS[@]}" "$alias" \
     "umask 077; if [ -f /etc/openwrt_release ]; then f=/etc/dropbear/authorized_keys; else mkdir -p ~/.ssh; f=~/.ssh/authorized_keys; fi; touch \$f; grep -qxF '$pub' \$f || printf '%s\\n' '$pub' >> \$f; chmod 600 \$f"; then
     ok 'Public key installation command completed.'
     info 'Testing key-only authentication...'
-    if ssh -F "$SSH_CONFIG" -o BatchMode=yes -o PreferredAuthentications=publickey "$alias" 'printf "Public-key authentication OK\\n"'; then
+    if ssh -F "$SSH_CONFIG" "${NET_OPTS[@]}" -o BatchMode=yes -o PreferredAuthentications=publickey "$alias" 'printf "Public-key authentication OK\\n"'; then
       ok 'Passwordless SSH authentication verified.'
     else
       warn 'Key-only login failed. Check authorized_keys support and SSH configuration.'

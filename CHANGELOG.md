@@ -1,5 +1,16 @@
 # Changelog
 
+## [3.7.0] - 2026-12-31
+
+### Added
+- Automatic retry with backoff for Git and GitHub network calls, rclone, the SSH manager and the GUI. Set `HIKARI_RETRY` to change the number of attempts (default 5, `1` turns it off).
+- Local Git commands wait and retry when another process holds a Git lock.
+- Creating a repository checks the name first, so a dropped connection is verified on GitHub instead of creating or claiming the wrong repository.
+
+### Changed
+- Running, re-running and cancelling workflows are repeated only when the request never left the device.
+- HIKARI ./SSH 2.1.2: retries the connection and the OpenSSH installation.
+
 ## [3.6.0] - 2026-12-30
 
 ### Added

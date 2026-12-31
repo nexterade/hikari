@@ -87,6 +87,12 @@ them before sharing.
 In **2 SCAN**, changed files are numbered by Added, Changed, Deleted and Untracked. Enter a number to see that file's
 size, line counts and diff. Secret-like files never show their content.
 
+## Automatic retry
+
+Network calls are retried with a growing delay (2, 4, 8, 16 s; 5 attempts). Actions that must not happen twice are
+checked on GitHub first, or repeated only when the request never left the device. Wrong credentials and rejected
+pushes are reported at once. `HIKARI_RETRY=10 hikari` raises the limit; `HIKARI_RETRY=1` turns retrying off.
+
 ## Commands
 
 
